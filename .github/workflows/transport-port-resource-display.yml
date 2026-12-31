@@ -73,25 +73,25 @@ jobs:
           cp "$output/0Harmony.dll" "$RUNNER_TEMP/package/TransportPortResourceDisplay/"
           cp Mods/TransportPortResourceDisplay/Package/readme.txt "$RUNNER_TEMP/package/TransportPortResourceDisplay/"
           cp Mods/TransportPortResourceDisplay/Package/changelog.txt "$RUNNER_TEMP/package/TransportPortResourceDisplay/"
-          (cd "$RUNNER_TEMP/package" && zip -qr "$GITHUB_WORKSPACE/TransportPortResourceDisplay-0.3.6-COI-0.7.3.zip" TransportPortResourceDisplay)
-          unzip -t "$GITHUB_WORKSPACE/TransportPortResourceDisplay-0.3.6-COI-0.7.3.zip"
-          sha256sum "$GITHUB_WORKSPACE/TransportPortResourceDisplay-0.3.6-COI-0.7.3.zip"
+          (cd "$RUNNER_TEMP/package" && zip -qr "$GITHUB_WORKSPACE/TransportPortResourceDisplay-0.3.7-COI-0.7.3.zip" TransportPortResourceDisplay)
+          unzip -t "$GITHUB_WORKSPACE/TransportPortResourceDisplay-0.3.7-COI-0.7.3.zip"
+          sha256sum "$GITHUB_WORKSPACE/TransportPortResourceDisplay-0.3.7-COI-0.7.3.zip"
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: TransportPortResourceDisplay-0.3.6-COI-0.7.3
-          path: TransportPortResourceDisplay-0.3.6-COI-0.7.3.zip
+          name: TransportPortResourceDisplay-0.3.7-COI-0.7.3
+          path: TransportPortResourceDisplay-0.3.7-COI-0.7.3.zip
           if-no-files-found: error
           retention-days: 30
 
       - name: Publish prerelease
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: transport-port-resource-display-0.3.6-coi-0.7.3
+          tag_name: transport-port-resource-display-0.3.7-coi-0.7.3
           target_commitish: main
-          name: Transport Port Resource Display 0.3.6 (COI 0.7.3)
+          name: Transport Port Resource Display 0.3.7 (COI 0.7.3)
           body_path: Mods/TransportPortResourceDisplay/Package/changelog.txt
-          files: TransportPortResourceDisplay-0.3.6-COI-0.7.3.zip
+          files: TransportPortResourceDisplay-0.3.7-COI-0.7.3.zip
           prerelease: true
           make_latest: false
