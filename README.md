@@ -6,7 +6,8 @@ A Captain of Industry 0.7.3 mod that displays the resolved resource icon or warn
 
 - **0.3.4**: connector and distributor exclusion was confirmed working in-game by the maintainer.
 - **0.3.5**: experimental positioning change. It moves only mod-provided resource/warning icons beyond the native port arrow.
-- **0.3.6**: traverse connectors and balancers as transparent network-routing entities so resource inference can pass through them, while their native port visuals remain untouched. This change requires in-game verification.
+- **0.3.6**: traverse connectors and balancers as transparent network-routing entities so resource inference can pass through them, while their native port visuals remain untouched.
+- **0.3.7**: fix native highlight request lifecycle: apply resource icons when the game already provides an icon spec, and restore native specs when the highlight request ends or changes mode. This change requires in-game verification.
 
 ## Build
 
