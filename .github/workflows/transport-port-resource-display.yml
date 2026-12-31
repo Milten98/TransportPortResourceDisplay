@@ -47,6 +47,25 @@ jobs:
           test -f "$RUNNER_TEMP/coi073/Managed/Mafi.Unity.dll"
           test -f "$RUNNER_TEMP/coi073/Managed/UnityEngine.CoreModule.dll"
 
+      - name: Inspect native port icon positioning API
+        shell: bash
+        run: |
+          set -euo pipefail
+          dotnet tool install --global ilspycmd --version 9.1.0.7988
+          export PATH="$PATH:$HOME/.dotnet/tools"
+          assembly="$RUNNER_TEMP/coi073/Managed/Mafi.Unity.dll"
+          test -s "$assembly"
+          echo "===== PORT RENDERER TYPE ====="
+          ilspycmd -l c "$assembly" | grep -Ei 'IoPortsRenderer|IconProvider' || true
+          echo "===== PORTS CHUNK BASE ====="
+          ilspycmd -t 'Mafi.Unity.Ports.Io.IoPortsRenderer.PortsChunkBase' "$assembly" 2>&1 || true
+          echo "===== PORTS CHUNK STANDARD ====="
+          ilspycmd -t 'Mafi.Unity.Ports.Io.IoPortsRenderer.PortsChunkStandard' "$assembly" 2>&1 || true
+          echo "===== RENDERER OFFSET AND ICON CALLS ====="
+          ilspycmd -t 'Mafi.Unity.Ports.Io.IoPortsRenderer' "$assembly" 2>/dev/null | grep -n -A18 -B18 -E 'PORT_ICON_OFFSETS|PORT_ARROW_OFFSETS|ShowHighlight|UpdateHighlight|showAndRegisterHighlightForPort|GetMultiIconPooled' || true
+          echo "===== ICON PROVIDER ====="
+          ilspycmd -t 'Mafi.Unity.Utils.IconProvider' "$assembly" 2>&1 | grep -n -A18 -B12 -E 'GetMultiIconPooled|ReturnIconToPool|transform|localPosition' || true
+
       - name: Set up .NET SDK
         uses: actions/setup-dotnet@v4
         with:
