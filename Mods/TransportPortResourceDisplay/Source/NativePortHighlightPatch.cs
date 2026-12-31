@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
 using Mafi;
@@ -22,6 +23,19 @@ namespace TransportPortResourceDisplay {
 
         private static readonly BindingFlags InstanceFlags =
             BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+
+        // Publish a completed snapshot so the renderer can safely identify
+        // only ports whose IconSpec was actually injected by this mod.
+        private static volatile HashSet<IoPort> InjectedIconPorts = new HashSet<IoPort>();
+
+        internal static bool IsInjectedIconPort(IoPort port) {
+            HashSet<IoPort> snapshot = InjectedIconPorts;
+            return port != null && snapshot.Contains(port);
+        }
+
+        internal static void ResetInjectedIconPorts() {
+            InjectedIconPorts = new HashSet<IoPort>();
+        }
 
         internal static void Install(Harmony harmony) {
             Type requestType = typeof(IoPortsRenderer).Assembly.GetType(RequestTypeName, true);
@@ -48,13 +62,17 @@ namespace TransportPortResourceDisplay {
             TransportPortResourceDisplayController controller =
                 TransportPortResourceDisplayController.Current;
 
-            if (controller == null || __instance == null)
+            if (controller == null || __instance == null) {
+                ResetInjectedIconPorts();
                 return;
+            }
 
             try {
                 object activeRequest = ReadMember(__instance, "m_requestOnSim");
-                if (ReadMember(activeRequest, "Predicate") == null)
+                if (ReadMember(activeRequest, "Predicate") == null) {
+                    ResetInjectedIconPorts();
                     return;
+                }
 
                 ReplaceNetworkPortIcons(__instance, controller);
             } catch (Exception ex) {
@@ -71,8 +89,12 @@ namespace TransportPortResourceDisplay {
                 throw new MissingFieldException(request.GetType().FullName, ResultsFieldName);
 
             object originalList = resultsField.GetValue(request);
-            if (originalList == null)
+            if (originalList == null) {
+                ResetInjectedIconPorts();
                 return;
+            }
+
+            var injectedPorts = new HashSet<IoPort>();
 
             Type listType = originalList.GetType();
             Type pairType = listType.GetGenericArguments()[0];
@@ -105,12 +127,14 @@ namespace TransportPortResourceDisplay {
                     object replacementSpec = CreateHighlightSpec(
                         portHighlightSpecType, spec, iconSpec, isConflict);
                     replacementPair = Activator.CreateInstance(pairType, port, replacementSpec);
+                    injectedPorts.Add(port);
                 }
 
                 addMethod.Invoke(replacementList, new[] { replacementPair });
             }
 
             resultsField.SetValue(request, replacementList);
+            InjectedIconPorts = injectedPorts;
         }
 
         private static MethodInfo FindAddMethod(Type listType, Type itemType) {
