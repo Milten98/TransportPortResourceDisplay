@@ -128,7 +128,7 @@ namespace TransportPortResourceDisplay {
                     IconInjection previous;
                     bool hasPrevious = state.Injections.TryGetValue(port, out previous);
                     bool currentIsOurInjection = hasPrevious &&
-                        ReferenceEquals(spec, previous.InjectedSpec);
+                        IsInjectedSpec(spec, previous);
 
                     // If the native computation reused our prior spec, recover
                     // the untouched native spec before applying the current mode.
@@ -174,6 +174,17 @@ namespace TransportPortResourceDisplay {
                 state.Injections.Remove(stalePort);
 
             resultsField.SetValue(request, replacementList);
+        }
+
+        private static bool IsInjectedSpec(object currentSpec, IconInjection injection) {
+            if (ReferenceEquals(currentSpec, injection.InjectedSpec))
+                return true;
+
+            // PortHighlightSpec may be a value type and therefore boxed again
+            // when read from the result pair. Compare its injected IconSpec too.
+            object currentIcon = ReadMember(currentSpec, "IconSpec");
+            object injectedIcon = ReadMember(injection.InjectedSpec, "IconSpec");
+            return Equals(currentIcon, injectedIcon);
         }
 
         private static MethodInfo FindAddMethod(Type listType, Type itemType) {
