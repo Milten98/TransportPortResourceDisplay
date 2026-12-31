@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using HarmonyLib;
 using Mafi;
 using Mafi.Collections.ImmutableCollections;
@@ -22,6 +23,27 @@ namespace TransportPortResourceDisplay {
 
         private static readonly BindingFlags InstanceFlags =
             BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+
+        // The renderer keeps its highlight request alive between computations.
+        // Remember exactly which specs this mod injected so they can be restored
+        // when the native request is cleared or changes to another mode.
+        private static readonly ConditionalWeakTable<object, RequestIconState> RequestStates =
+            new ConditionalWeakTable<object, RequestIconState>();
+
+        private sealed class RequestIconState {
+            internal readonly Dictionary<IoPort, IconInjection> Injections =
+                new Dictionary<IoPort, IconInjection>();
+        }
+
+        private sealed class IconInjection {
+            internal readonly object OriginalSpec;
+            internal readonly object InjectedSpec;
+
+            internal IconInjection(object originalSpec, object injectedSpec) {
+                OriginalSpec = originalSpec;
+                InjectedSpec = injectedSpec;
+            }
+        }
 
         internal static void Install(Harmony harmony) {
             Type requestType = typeof(IoPortsRenderer).Assembly.GetType(RequestTypeName, true);
@@ -54,10 +76,11 @@ namespace TransportPortResourceDisplay {
 
             try {
                 object activeRequest = ReadMember(__instance, "m_requestOnSim");
-                if (ReadMember(activeRequest, "Predicate") == null)
-                    return;
+                bool shouldShowIcons = ReadMember(activeRequest, "Predicate") != null;
 
-                ReplaceNetworkPortIcons(__instance, controller);
+                // Always process the current result list. When the native request
+                // is inactive, restore any specs previously injected by this mod.
+                ReplaceNetworkPortIcons(__instance, controller, shouldShowIcons);
             } catch (Exception ex) {
                 Log.Warning("TransportPortResourceDisplay: could not extend native port highlights: " + ex);
             }
@@ -65,7 +88,8 @@ namespace TransportPortResourceDisplay {
 
         private static void ReplaceNetworkPortIcons(
             object request,
-            TransportPortResourceDisplayController controller) {
+            TransportPortResourceDisplayController controller,
+            bool shouldShowIcons) {
 
             FieldInfo resultsField = request.GetType().GetField(ResultsFieldName, InstanceFlags);
             if (resultsField == null)
@@ -89,27 +113,64 @@ namespace TransportPortResourceDisplay {
             if (addMethod == null)
                 throw new MissingMethodException(listType.FullName, "Add");
 
+            RequestIconState state = RequestStates.GetValue(
+                request, _ => new RequestIconState());
+            var seenPorts = new HashSet<IoPort>();
+
             foreach (object pair in Enumerate(originalList)) {
                 IoPort port = pairType.GetProperty("Key").GetValue(pair, null) as IoPort;
                 object spec = pairType.GetProperty("Value").GetValue(pair, null);
                 object replacementPair = pair;
 
-                string iconPath;
-                bool isConflict;
-                if (port != null &&
-                    controller.TryGetIconPath(port, out iconPath, out isConflict) &&
-                    ReadMember(spec, "IconSpec") == null) {
+                if (port != null) {
+                    seenPorts.Add(port);
+                    IconInjection previous;
+                    bool hasPrevious = state.Injections.TryGetValue(port, out previous);
+                    bool currentIsOurInjection = hasPrevious &&
+                        ReferenceEquals(spec, previous.InjectedSpec);
 
-                    MultiIconSpec iconSpec = new MultiIconSpec(
-                        ImmutableArray.Create(iconPath),
-                        isConflict ? ColorRgba.Red : ColorRgba.White);
-                    object replacementSpec = CreateHighlightSpec(
-                        portHighlightSpecType, spec, iconSpec, isConflict);
-                    replacementPair = Activator.CreateInstance(pairType, port, replacementSpec);
+                    // If the native computation reused our prior spec, recover
+                    // the untouched native spec before applying the current mode.
+                    object nativeSpec = currentIsOurInjection
+                        ? previous.OriginalSpec
+                        : spec;
+
+                    string iconPath;
+                    bool isConflict;
+                    if (shouldShowIcons &&
+                        controller.TryGetIconPath(port, out iconPath, out isConflict)) {
+
+                        MultiIconSpec iconSpec = new MultiIconSpec(
+                            ImmutableArray.Create(iconPath),
+                            isConflict ? ColorRgba.Red : ColorRgba.White);
+                        object injectedSpec = CreateHighlightSpec(
+                            portHighlightSpecType, nativeSpec, iconSpec, isConflict);
+                        replacementPair = Activator.CreateInstance(
+                            pairType, port, injectedSpec);
+                        state.Injections[port] = new IconInjection(nativeSpec, injectedSpec);
+                    } else if (currentIsOurInjection) {
+                        // Restore the original native icon/arrow/highlight spec.
+                        replacementPair = Activator.CreateInstance(
+                            pairType, port, previous.OriginalSpec);
+                        state.Injections.Remove(port);
+                    } else if (hasPrevious) {
+                        // The game supplied a fresh native spec; it supersedes
+                        // the old injection and must not be overwritten on cleanup.
+                        state.Injections.Remove(port);
+                    }
                 }
 
                 addMethod.Invoke(replacementList, new[] { replacementPair });
             }
+
+            // Drop stale bookkeeping for ports no longer present in this request.
+            var stalePorts = new List<IoPort>();
+            foreach (IoPort trackedPort in state.Injections.Keys) {
+                if (!seenPorts.Contains(trackedPort))
+                    stalePorts.Add(trackedPort);
+            }
+            foreach (IoPort stalePort in stalePorts)
+                state.Injections.Remove(stalePort);
 
             resultsField.SetValue(request, replacementList);
         }
