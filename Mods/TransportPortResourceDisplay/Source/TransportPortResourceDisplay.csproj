@@ -7,7 +7,7 @@
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
-    <Version>0.3.10</Version>
+    <Version>0.3.11</Version>
     <ManagedDir Condition="'$(ManagedDir)' == ''">$(COI_MANAGED_DIR)</ManagedDir>
   </PropertyGroup>
   <ItemGroup>
