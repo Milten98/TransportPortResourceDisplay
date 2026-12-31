@@ -1,3 +1,8 @@
+0.3.14
+- Replace failing reflection-based icon-spec and icon-object lookup with strongly typed COI 0.7.3 PortHighlightSpec and PortHighlightData access.
+- Keep the positioning experiment isolated from the confirmed 0.3.9 network behavior.
+- Requires in-game verification.
+
 0.3.13
 - Fixed resource icon identification in the renderer: positioning no longer depends on the optional collider-port argument.
 - Tracks mod-injected icon prefab paths and repositions only those icons; native arrows and native visuals remain unchanged.
