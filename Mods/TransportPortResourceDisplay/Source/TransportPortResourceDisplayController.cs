@@ -11,9 +11,9 @@ using Mafi.Core.Products;
 
 namespace TransportPortResourceDisplay {
     /// <summary>
-    /// Caches one resource icon path for each displayable port in a connected
-    /// transport component. Connector and balancer entities are traversed as
-    /// transparent routing nodes, but their native visuals are never replaced.
+    /// Caches one resource icon path for each port in a connected resource
+    /// transport component. Connector and balancer entities are excluded from
+    /// mod visuals and network traversal in the verified 0.3.4 baseline.
     /// </summary>
     internal sealed class TransportPortResourceDisplayController : IDisposable {
         internal const string WarningIconPath =
@@ -54,7 +54,7 @@ namespace TransportPortResourceDisplay {
 
         internal bool TryGetIconPath(IoPort port, out string iconPath, out bool isConflict) {
             isConflict = false;
-            // Connectors and balancers keep the game's native port visuals.
+            // Junctions and balancers are deliberately left to the game's native UI.
             if (IsExcludedDisplayEntity(port.OwnerEntity)) {
                 iconPath = null;
                 return false;
@@ -115,8 +115,7 @@ namespace TransportPortResourceDisplay {
                 if (!visited.Add(start))
                     continue;
 
-                // Only displayable transport entities receive mod icon results.
-                // Zipper/MiniZipper are traversed but are deliberately omitted.
+                // All traversed network entities are displayable in the 0.3.4 baseline.
                 var componentEntities = new List<IEntityWithPorts>();
                 var terminalPorts = new HashSet<IoPort>();
                 var queue = new Queue<IEntityWithPorts>();
@@ -124,8 +123,7 @@ namespace TransportPortResourceDisplay {
 
                 while (queue.Count > 0) {
                     IEntityWithPorts current = queue.Dequeue();
-                    if (IsNetworkEntity(current))
-                        componentEntities.Add(current);
+                    componentEntities.Add(current);
 
                     foreach (IoPort port in current.Ports) {
                         if (!port.IsConnected)
@@ -134,10 +132,10 @@ namespace TransportPortResourceDisplay {
                         IoPort connectedPort = port.ConnectedPort.Value;
                         IEntityWithPorts connectedOwner = connectedPort.OwnerEntity;
 
-                        // Transport segments, connectors and balancers are all
-                        // traversed. Connectors/balancers are transparent routing
-                        // nodes, not resource endpoints and not display targets.
-                        if (IsNetworkTraversalEntity(connectedOwner)) {
+                        if (IsExcludedDisplayEntity(connectedOwner))
+                            continue;
+
+                        if (IsNetworkEntity(connectedOwner)) {
                             if (visited.Add(connectedOwner))
                                 queue.Enqueue(connectedOwner);
                         } else {
@@ -304,10 +302,11 @@ namespace TransportPortResourceDisplay {
         }
 
         /// <summary>
-        /// COI 0.7.3 uses shared runtime entity classes for all four connector
-        /// variants (MiniZipper) and all four distributor variants (Zipper).
-        /// These entities are transparent during network traversal but retain
-        /// their native port visuals and are never resource endpoints.
+        /// COI 0.7.3 uses shared runtime entity classes for all four transport
+        /// connector variants and all four distributor variants:
+        /// MiniZipper represents connectors; Zipper represents balancers.
+        /// Both must retain native visuals and must not be traversed as network
+        /// segments or treated as resource endpoints.
         /// Stacker remains a native endpoint with its own product resolver.
         /// </summary>
         private static bool IsExcludedDisplayEntity(IEntityWithPorts entity) {
@@ -321,11 +320,6 @@ namespace TransportPortResourceDisplay {
             return entity is Transport ||
                    entity is Lift ||
                    entity is Sorter;
-        }
-
-        private static bool IsNetworkTraversalEntity(IEntityWithPorts entity) {
-            return entity != null &&
-                   (IsNetworkEntity(entity) || IsExcludedDisplayEntity(entity));
         }
 
         public void Dispose() {
