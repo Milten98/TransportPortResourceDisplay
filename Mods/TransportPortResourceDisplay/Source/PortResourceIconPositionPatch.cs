@@ -145,6 +145,17 @@ namespace TransportPortResourceDisplay {
             if (iconSpec == null)
                 return null;
 
+            // Some COI builds expose IconSpec as Option<MultiIconSpec>;
+            // tolerate both that shape and a direct MultiIconSpec.
+            object hasValue = TryReadMember(iconSpec, "HasValue");
+            if (hasValue is bool) {
+                if (!(bool)hasValue)
+                    return null;
+                iconSpec = ReadMember(iconSpec, "Value");
+                if (iconSpec == null)
+                    return null;
+            }
+
             object paths = ReadMember(iconSpec, "PrefabPaths");
             IEnumerable enumerable = paths as IEnumerable;
             if (enumerable == null)
@@ -164,12 +175,20 @@ namespace TransportPortResourceDisplay {
 
         private static GameObject GetIconGameObject(object highlightData) {
             object iconOption = ReadMember(highlightData, "IconGo");
-            if (iconOption == null || !(bool)ReadMember(iconOption, "HasValue"))
+            if (iconOption == null)
                 return null;
-            return ReadMember(iconOption, "Value") as GameObject;
+
+            object hasValue = TryReadMember(iconOption, "HasValue");
+            if (hasValue is bool) {
+                if (!(bool)hasValue)
+                    return null;
+                iconOption = ReadMember(iconOption, "Value");
+            }
+
+            return iconOption as GameObject;
         }
 
-        private static object ReadMember(object instance, string name) {
+        private static object TryReadMember(object instance, string name) {
             if (instance == null)
                 return null;
 
@@ -179,10 +198,15 @@ namespace TransportPortResourceDisplay {
                 return field.GetValue(instance);
 
             PropertyInfo property = type.GetProperty(name, InstanceFlags);
-            if (property != null)
-                return property.GetValue(instance, null);
+            return property == null ? null : property.GetValue(instance, null);
+        }
 
-            throw new MissingMemberException(type.FullName, name);
+        private static object ReadMember(object instance, string name) {
+            object value = TryReadMember(instance, name);
+            if (value != null)
+                return value;
+
+            throw new MissingMemberException(instance == null ? "<null>" : instance.GetType().FullName, name);
         }
     }
 }
