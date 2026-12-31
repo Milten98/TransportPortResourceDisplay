@@ -1,12 +1,16 @@
+0.3.12 (native-offset positioning experiment)
+- Position only the mod-injected resource/warning icon at portPosition + native PORT_ICON_OFFSETS + native PORT_ARROW_OFFSETS.
+- Preserve the game's native icon elevation/lateral offset and move the mod icon outward by exactly the native arrow offset.
+- Leave native arrow rendering and position untouched.
+- Based on the decompiled COI 0.7.3 renderer; requires in-game confirmation.
+
 0.3.11 (renderer exception fix)
 - Fix the 0.3.10 renderer exception: PortHighlightSpec.IconSpec is MultiIconSpec directly, not Option<MultiIconSpec>.
 - Read the port from the actual fifth ShowHighlight argument (Option<IoPort>) instead of relying on renderer call-order state.
 - Guard positioning callbacks so an optional positioning failure cannot break native port rendering.
-- This fixes the exception reported in the 0.3.10 game log; icon positioning still requires in-game confirmation.
 
 0.3.10 (failed icon positioning experiment)
-- Superseded by 0.3.11 after the game log exposed a MultiIconSpec.HasValue exception.
-
+- Superseded after the game log exposed a MultiIconSpec.HasValue exception.
 
 0.3.9
 - Traverse Zipper balancers and MiniZipper connectors as transparent routing nodes.
