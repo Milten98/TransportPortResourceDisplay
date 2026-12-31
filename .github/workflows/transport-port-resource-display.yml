@@ -1,0 +1,97 @@
+name: Build Transport Port Resource Display (COI 0.7.3)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Mods/TransportPortResourceDisplay/Source/**"
+      - "Mods/TransportPortResourceDisplay/Package/**"
+      - ".github/workflows/transport-port-resource-display.yml"
+  workflow_dispatch:
+
+# No pull_request trigger: the private-library read token is only used on
+# trusted pushes to the maintainer-controlled main branch or manual dispatch.
+permissions:
+  contents: write
+
+concurrency:
+  group: transport-port-resource-display-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout public mod source
+        uses: actions/checkout@v4
+
+      - name: Checkout private COI 0.7.3 reference archive
+        uses: actions/checkout@v4
+        with:
+          repository: Milten98/COIModsProject
+          ref: feature/transport-port-resource-icons
+          token: ${{ secrets.COI_PRIVATE_REPO_READ_TOKEN }}
+          path: _private-coi-references
+          sparse-checkout: |
+            Shared/Libraries/COIManaged0.7.3/COIManaged 0.7.3.zip
+          sparse-checkout-cone-mode: false
+
+      - name: Verify and extract private game references
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="_private-coi-references/Shared/Libraries/COIManaged0.7.3/COIManaged 0.7.3.zip"
+          test -s "$archive"
+          echo "6a45967e72649449e4087979d183c96e82a0bb9cca329de99079cb000dc55b44  $archive" | sha256sum --check -
+          mkdir -p "$RUNNER_TEMP/coi073"
+          unzip -q "$archive" -d "$RUNNER_TEMP/coi073"
+          test -f "$RUNNER_TEMP/coi073/Managed/Mafi.Core.dll"
+          test -f "$RUNNER_TEMP/coi073/Managed/Mafi.Unity.dll"
+          test -f "$RUNNER_TEMP/coi073/Managed/UnityEngine.CoreModule.dll"
+
+      - name: Set up .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Build mod
+        run: >
+          dotnet build
+          Mods/TransportPortResourceDisplay/Source/TransportPortResourceDisplay.csproj
+          --configuration Release
+          -p:ManagedDir="$RUNNER_TEMP/coi073/Managed"
+
+      - name: Verify and package legacy mod layout
+        shell: bash
+        run: |
+          set -euo pipefail
+          output="Mods/TransportPortResourceDisplay/Source/bin/Release/net48"
+          test -s "$output/TransportPortResourceDisplay.dll"
+          test -s "$output/0Harmony.dll"
+          mkdir -p "$RUNNER_TEMP/package/TransportPortResourceDisplay"
+          cp "$output/TransportPortResourceDisplay.dll" "$RUNNER_TEMP/package/TransportPortResourceDisplay/"
+          cp "$output/0Harmony.dll" "$RUNNER_TEMP/package/TransportPortResourceDisplay/"
+          cp Mods/TransportPortResourceDisplay/Package/readme.txt "$RUNNER_TEMP/package/TransportPortResourceDisplay/"
+          cp Mods/TransportPortResourceDisplay/Package/changelog.txt "$RUNNER_TEMP/package/TransportPortResourceDisplay/"
+          (cd "$RUNNER_TEMP/package" && zip -qr "$GITHUB_WORKSPACE/TransportPortResourceDisplay-0.3.5-COI-0.7.3.zip" TransportPortResourceDisplay)
+          unzip -t "$GITHUB_WORKSPACE/TransportPortResourceDisplay-0.3.5-COI-0.7.3.zip"
+          sha256sum "$GITHUB_WORKSPACE/TransportPortResourceDisplay-0.3.5-COI-0.7.3.zip"
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TransportPortResourceDisplay-0.3.5-COI-0.7.3
+          path: TransportPortResourceDisplay-0.3.5-COI-0.7.3.zip
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish prerelease
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: transport-port-resource-display-0.3.5-coi-0.7.3
+          target_commitish: main
+          name: Transport Port Resource Display 0.3.5 (COI 0.7.3)
+          body_path: Mods/TransportPortResourceDisplay/Package/changelog.txt
+          files: TransportPortResourceDisplay-0.3.5-COI-0.7.3.zip
+          prerelease: true
+          make_latest: false
