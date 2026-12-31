@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <OutputType>Library</OutputType>
+    <AssemblyName>TransportPortResourceDisplay</AssemblyName>
+    <RootNamespace>TransportPortResourceDisplay</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+    <Version>0.3.5</Version>
+    <ManagedDir Condition="'$(ManagedDir)' == ''">$(COI_MANAGED_DIR)</ManagedDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Mafi"><HintPath>$(ManagedDir)/Mafi.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Mafi.Core"><HintPath>$(ManagedDir)/Mafi.Core.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Mafi.Base"><HintPath>$(ManagedDir)/Mafi.Base.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Mafi.Unity"><HintPath>$(ManagedDir)/Mafi.Unity.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Mafi.UnityCore"><HintPath>$(ManagedDir)/Mafi.UnityCore.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.CoreModule"><HintPath>$(ManagedDir)/UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <PackageReference Include="Lib.Harmony" Version="2.4.3" />
+  </ItemGroup>
+</Project>
