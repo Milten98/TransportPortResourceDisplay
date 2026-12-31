@@ -5,6 +5,7 @@ using System.Reflection;
 using HarmonyLib;
 using Mafi;
 using Mafi.Unity.Ports.Io;
+using Mafi.Unity.Utils;
 using UnityEngine;
 
 namespace TransportPortResourceDisplay {
