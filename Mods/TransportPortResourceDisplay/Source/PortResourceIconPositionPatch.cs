@@ -72,6 +72,11 @@ namespace TransportPortResourceDisplay {
             Log.Info("TransportPortResourceDisplay: mod resource icon positioning hook installed.");
         }
 
+        internal static void Reset() {
+            ModIcons.Clear();
+            CurrentPort = null;
+        }
+
         private static void BeforeShowAndRegisterHighlight(object __0) {
             CurrentPort = __0 as IoPort;
         }
