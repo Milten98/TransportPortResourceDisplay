@@ -1,3 +1,8 @@
+0.3.6
+- Traverse all four connector variants (MiniZipper) and all four distributor variants (Zipper) as transparent network-routing entities.
+- Read resource information from connected endpoints across connectors and balancers.
+- Keep connector and balancer ports excluded from mod icons, warnings and visual replacement; preserve native arrows and highlights.
+
 0.3.5
 - Experimental: move only mod-provided resource icons and warning glyphs beyond the native input/output arrow.
 - Keep the game's native arrow offsets and native icon placement unchanged.
@@ -5,8 +10,7 @@
 - Not yet compiled or verified in-game.
 
 0.3.4
-- Exclude all four MiniZipper connector variants and all four Zipper balancer variants using their verified COI 0.7.3 runtime entity types.
-- Do not replace their native resource icons or use them as network traversal nodes or resource endpoints.
+- Exclude all four MiniZipper connector variants and all four Zipper balancer variants from mod visuals.
 - Keep their native port highlights, arrows and collider behavior unchanged.
 
 0.3.3
