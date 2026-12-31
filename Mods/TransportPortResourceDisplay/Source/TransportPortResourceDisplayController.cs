@@ -11,9 +11,9 @@ using Mafi.Core.Products;
 
 namespace TransportPortResourceDisplay {
     /// <summary>
-    /// Caches one resource icon path for each port in a connected resource
-    /// transport component. Connector and balancer entities are excluded from
-    /// mod visuals and network traversal in the verified 0.3.4 baseline.
+    /// Caches one resource icon path for each displayable port in a connected
+    /// transport component. Connector and balancer entities are transparent
+    /// routing nodes: they are traversed, but never receive mod visuals.
     /// </summary>
     internal sealed class TransportPortResourceDisplayController : IDisposable {
         internal const string WarningIconPath =
@@ -115,7 +115,7 @@ namespace TransportPortResourceDisplay {
                 if (!visited.Add(start))
                     continue;
 
-                // All traversed network entities are displayable in the 0.3.4 baseline.
+                // Only native transport segments receive mod-provided icons.
                 var componentEntities = new List<IEntityWithPorts>();
                 var terminalPorts = new HashSet<IoPort>();
                 var queue = new Queue<IEntityWithPorts>();
@@ -123,7 +123,8 @@ namespace TransportPortResourceDisplay {
 
                 while (queue.Count > 0) {
                     IEntityWithPorts current = queue.Dequeue();
-                    componentEntities.Add(current);
+                    if (IsNetworkEntity(current))
+                        componentEntities.Add(current);
 
                     foreach (IoPort port in current.Ports) {
                         if (!port.IsConnected)
@@ -132,10 +133,9 @@ namespace TransportPortResourceDisplay {
                         IoPort connectedPort = port.ConnectedPort.Value;
                         IEntityWithPorts connectedOwner = connectedPort.OwnerEntity;
 
-                        if (IsExcludedDisplayEntity(connectedOwner))
-                            continue;
-
-                        if (IsNetworkEntity(connectedOwner)) {
+                        // Zippers/MiniZippers are transparent routing nodes:
+                        // inspect their ports, but never treat them as endpoints.
+                        if (IsNetworkTraversalEntity(connectedOwner)) {
                             if (visited.Add(connectedOwner))
                                 queue.Enqueue(connectedOwner);
                         } else {
@@ -186,8 +186,6 @@ namespace TransportPortResourceDisplay {
                         endpointProducts.Add(product);
                 }
 
-                // Multiple possible products on one source are ambiguous,
-                // not proof that two different resources are being supplied.
                 if (endpointProducts.Count != 1) {
                     hasUnknownSource = true;
                     continue;
@@ -197,10 +195,6 @@ namespace TransportPortResourceDisplay {
                     sourceProducts.Add(product);
             }
 
-            // If a network has no connected output endpoint at all, a single
-            // unambiguous receiver resource can identify a one-way feed whose
-            // upstream source is outside the currently resolvable endpoint set.
-            // Never infer from a receiver that accepts multiple products.
             if (sourcePorts.Count == 0) {
                 ProductProto receiverProduct;
                 if (TryResolveSingleReceiverProduct(terminalPorts, out receiverProduct))
@@ -211,12 +205,9 @@ namespace TransportPortResourceDisplay {
                 return WarningIconPath;
             }
 
-            // A source with zero or multiple candidates remains unknown.
             if (hasUnknownSource || sourceProducts.Count == 0)
                 return WarningIconPath;
 
-            // Distinct, individually-resolved source ports carrying different
-            // products are a confirmed network conflict.
             if (sourceProducts.Count > 1) {
                 isConflict = true;
                 return WarningIconPath;
@@ -226,9 +217,6 @@ namespace TransportPortResourceDisplay {
             foreach (ProductProto product in sourceProducts)
                 resolvedProduct = product;
 
-            // Check receiver compatibility independently. A receiver may
-            // accept several products; that is fine as long as it accepts the
-            // one actually supplied by the source.
             foreach (IoPort terminalPort in terminalPorts) {
                 if (terminalPort.IsConnectedAsOutput)
                     continue;
@@ -302,15 +290,17 @@ namespace TransportPortResourceDisplay {
         }
 
         /// <summary>
-        /// COI 0.7.3 uses shared runtime entity classes for all four transport
-        /// connector variants and all four distributor variants:
-        /// MiniZipper represents connectors; Zipper represents balancers.
-        /// Both must retain native visuals and must not be traversed as network
-        /// segments or treated as resource endpoints.
+        /// COI 0.7.3 uses shared runtime entity classes for all four connector
+        /// variants (MiniZipper) and all four distributor/balancer variants
+        /// (Zipper). They are traversed as routing nodes but never displayed.
         /// Stacker remains a native endpoint with its own product resolver.
         /// </summary>
         private static bool IsExcludedDisplayEntity(IEntityWithPorts entity) {
             return entity is Zipper || entity is MiniZipper;
+        }
+
+        private static bool IsNetworkTraversalEntity(IEntityWithPorts entity) {
+            return IsNetworkEntity(entity) || IsExcludedDisplayEntity(entity);
         }
 
         internal static bool IsNetworkEntity(IEntityWithPorts entity) {
