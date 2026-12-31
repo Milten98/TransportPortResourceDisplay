@@ -1,3 +1,8 @@
+0.3.7
+- Fix resource icons not appearing when the native conveyor/port work mode already supplies an icon spec: replace the icon spec while preserving native arrows, highlight color and collider behavior.
+- Track mod-injected highlight specs per native request and restore the original native specs when that request is cleared or changes mode, preventing icons from remaining stuck after a conveyor click.
+- Keep connector and distributor ports excluded from mod visuals while traversing them for resource analysis.
+
 0.3.6
 - Traverse all four connector variants (MiniZipper) and all four distributor variants (Zipper) as transparent network-routing entities.
 - Read resource information from connected endpoints across connectors and balancers.
