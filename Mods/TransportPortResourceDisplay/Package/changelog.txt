@@ -1,3 +1,7 @@
+0.3.13
+- Fixed resource icon identification in the renderer: positioning no longer depends on the optional collider-port argument.
+- Tracks mod-injected icon prefab paths and repositions only those icons; native arrows and native visuals remain unchanged.
+
 0.3.12 (native-offset positioning experiment)
 - Position only the mod-injected resource/warning icon at portPosition + native PORT_ICON_OFFSETS + native PORT_ARROW_OFFSETS.
 - Preserve the game's native icon elevation/lateral offset and move the mod icon outward by exactly the native arrow offset.
