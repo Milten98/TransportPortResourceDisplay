@@ -1,5 +1,4 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
@@ -134,20 +133,8 @@ namespace TransportPortResourceDisplay {
             if (!highlightSpec.IconSpec.HasValue)
                 return null;
 
-            IEnumerable enumerable = highlightSpec.IconSpec.Value.PrefabPaths;
-            if (enumerable == null)
-                return null;
-
-            string result = null;
-            foreach (object path in enumerable) {
-                string value = path as string;
-                if (String.IsNullOrEmpty(value))
-                    continue;
-                if (result != null)
-                    return null;
-                result = value;
-            }
-            return result;
+            var paths = highlightSpec.IconSpec.Value.PrefabPaths;
+            return paths.Length == 1 ? paths[0] : null;
         }
 
         private static GameObject GetIconGameObject(PortHighlightData highlightData) {
