@@ -15,13 +15,12 @@ namespace TransportPortResourceDisplay {
     /// game's native arrow and its own icon offsets are never modified.
     /// </summary>
     internal static class PortResourceIconPositionPatch {
-        private const float NativeArrowOffset = 0.9f;
-        private const float GapAfterNativeArrow = 0.9f;
-
         private static readonly BindingFlags InstanceFlags =
             BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
 
         private static readonly HashSet<GameObject> ModIcons = new HashSet<GameObject>();
+        private static readonly Vector3[] NativeIconOffsets = ReadOffsetArray("PORT_ICON_OFFSETS");
+        private static readonly Vector3[] NativeArrowOffsets = ReadOffsetArray("PORT_ARROW_OFFSETS");
 
         internal static void Install(Harmony harmony) {
             Type chunkType = typeof(IoPortsRenderer).GetNestedType(
@@ -132,20 +131,29 @@ namespace TransportPortResourceDisplay {
         }
 
         private static Vector3 GetResourceIconPosition(Vector3 portPosition, int directionIndex) {
-            return portPosition + GetOutwardDirection(directionIndex) *
-                (NativeArrowOffset + GapAfterNativeArrow);
+            if (directionIndex < 0 ||
+                directionIndex >= NativeIconOffsets.Length ||
+                directionIndex >= NativeArrowOffsets.Length)
+                throw new ArgumentOutOfRangeException(nameof(directionIndex));
+
+            // Preserve the game's native icon elevation/lateral offset, then
+            // move only the mod icon outward by the exact native arrow offset.
+            // The native arrow itself remains rendered at its original position.
+            return portPosition + NativeIconOffsets[directionIndex] + NativeArrowOffsets[directionIndex];
         }
 
-        private static Vector3 GetOutwardDirection(int directionIndex) {
-            switch (directionIndex) {
-                case 0: return new Vector3(1f, 0f, 0f);
-                case 1: return new Vector3(0f, 1f, 0f);
-                case 2: return new Vector3(0f, 0f, 1f);
-                case 3: return new Vector3(-1f, 0f, 0f);
-                case 4: return new Vector3(0f, -1f, 0f);
-                case 5: return new Vector3(0f, 0f, -1f);
-                default: return Vector3.zero;
-            }
+        private static Vector3[] ReadOffsetArray(string fieldName) {
+            FieldInfo field = typeof(IoPortsRenderer).GetField(
+                fieldName,
+                BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+            if (field == null)
+                throw new MissingFieldException(typeof(IoPortsRenderer).FullName, fieldName);
+
+            Vector3[] offsets = field.GetValue(null) as Vector3[];
+            if (offsets == null || offsets.Length != 6)
+                throw new InvalidOperationException("Unexpected " + fieldName + " layout.");
+
+            return offsets;
         }
 
         private static string GetSingleIconPath(object highlightSpec) {
