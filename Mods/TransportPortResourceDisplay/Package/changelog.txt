@@ -1,8 +1,12 @@
-0.3.10 (icon positioning test)
-- Start from the in-game-confirmed 0.3.9 behavior without changing network traversal or resource resolution.
-- Move only resource/warning icons injected by this mod to a position beyond the native port arrow.
-- Leave native arrows, native port highlights, connector/balancer visuals and native icons unchanged.
-- The positioning change is not yet confirmed in-game.
+0.3.11 (renderer exception fix)
+- Fix the 0.3.10 renderer exception: PortHighlightSpec.IconSpec is MultiIconSpec directly, not Option<MultiIconSpec>.
+- Read the port from the actual fifth ShowHighlight argument (Option<IoPort>) instead of relying on renderer call-order state.
+- Guard positioning callbacks so an optional positioning failure cannot break native port rendering.
+- This fixes the exception reported in the 0.3.10 game log; icon positioning still requires in-game confirmation.
+
+0.3.10 (failed icon positioning experiment)
+- Superseded by 0.3.11 after the game log exposed a MultiIconSpec.HasValue exception.
+
 
 0.3.9
 - Traverse Zipper balancers and MiniZipper connectors as transparent routing nodes.
