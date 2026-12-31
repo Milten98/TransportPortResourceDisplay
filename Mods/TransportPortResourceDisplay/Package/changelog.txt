@@ -1,0 +1,41 @@
+0.3.5
+- Experimental: move only mod-provided resource icons and warning glyphs beyond the native input/output arrow.
+- Keep the game's native arrow offsets and native icon placement unchanged.
+- Applies to every port where this mod supplies a resource icon or warning.
+- Not yet compiled or verified in-game.
+
+0.3.4
+- Exclude all four MiniZipper connector variants and all four Zipper balancer variants using their verified COI 0.7.3 runtime entity types.
+- Do not replace their native resource icons or use them as network traversal nodes or resource endpoints.
+- Keep their native port highlights, arrows and collider behavior unchanged.
+
+0.3.3
+- Attempt to leave pipe/conveyor nodes, connectors, junctions and balancers untouched; superseded by the verified runtime-type classification in 0.3.4.
+
+0.3.2
+- Fix the native MultiIconSpec material cache key to include tint color, so white unknown-resource warnings and red confirmed-conflict warnings receive separate materials even when they use the same Warning128 texture.
+- Use the game's canonical ColorRgba.White and ColorRgba.Red values.
+
+0.3.1
+- Tint only the warning glyph red for confirmed resource conflicts; do not recolor the port highlight or arrows.
+- Always replace an existing native icon spec so the conflict tint is actually applied.
+
+0.3.0
+- Resolve resources from connected output/source endpoints only.
+- Treat receiving ports as compatibility constraints, not additional supplied resources.
+- Accept receiving ports that support the supplied resource even when they list other possible products.
+- Mark confirmed source conflicts or incompatible receivers with a red warning glyph.
+- Keep the original white warning icon for unknown or ambiguous source information.
+
+0.2.0
+- Fix resource inference when some connected terminal ports have no product resolver result.
+- Ignore unresolved endpoints as missing information, not as an automatic resource conflict.
+- Show the resource icon when all known candidates across the connected network identify exactly one product.
+- Keep the warning icon when multiple distinct products are found or no product can be identified.
+- Integrate resource icons into the native port-highlight computation.
+- Preserve native port arrows and native highlight lifecycle.
+- Remove the standalone persistent icon implementation.
+- Resolve a shared product across connected transports, lifts, sorters and zipper components.
+- Keep production buildings, storages and stackers on their native product-icon behavior.
+- Rebuild topology only on initialization and port topology events.
+- Bundle Harmony 2.4.3 for the private native highlight hook.
