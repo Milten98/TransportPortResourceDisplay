@@ -2,7 +2,7 @@ name: Build Transport Port Resource Display (COI 0.7.3)
 
 on:
   push:
-    branches: [main, "recovery/0.3.8-from-0.3.4", "feature/0.3.11-icon-positioning"]
+    branches: [main, "recovery/0.3.8-from-0.3.4", "feature/0.3.10-icon-positioning"]
     paths:
       - "Mods/TransportPortResourceDisplay/Source/**"
       - "Mods/TransportPortResourceDisplay/Package/**"
