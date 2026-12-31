@@ -35,22 +35,11 @@ namespace TransportPortResourceDisplay {
 
             MethodInfo showHighlight = chunkType.GetMethod("ShowHighlight", InstanceFlags);
             MethodInfo updateHighlight = chunkType.GetMethod("UpdateHighlight", InstanceFlags);
-            Type standardChunkType = typeof(IoPortsRenderer).GetNestedType(
-                "PortsChunkStandard",
-                BindingFlags.NonPublic);
-            MethodInfo showAndRegister = standardChunkType == null
-                ? null
-                : standardChunkType.GetMethod("showAndRegisterHighlightForPort", InstanceFlags);
-
-            if (showHighlight == null || updateHighlight == null || showAndRegister == null)
+            if (showHighlight == null || updateHighlight == null)
                 throw new MissingMethodException(
                     chunkType.FullName,
-                    "ShowHighlight/UpdateHighlight/showAndRegisterHighlightForPort");
+                    "ShowHighlight/UpdateHighlight");
 
-            MethodInfo beforeRegister = typeof(PortResourceIconPositionPatch).GetMethod(
-                nameof(BeforeShowAndRegisterHighlight), BindingFlags.Static | BindingFlags.NonPublic);
-            MethodInfo afterRegister = typeof(PortResourceIconPositionPatch).GetMethod(
-                nameof(AfterShowAndRegisterHighlight), BindingFlags.Static | BindingFlags.NonPublic);
             MethodInfo afterShow = typeof(PortResourceIconPositionPatch).GetMethod(
                 nameof(AfterShowHighlight), BindingFlags.Static | BindingFlags.NonPublic);
             MethodInfo afterUpdate = typeof(PortResourceIconPositionPatch).GetMethod(
@@ -58,9 +47,6 @@ namespace TransportPortResourceDisplay {
             MethodInfo beforeReturn = typeof(PortResourceIconPositionPatch).GetMethod(
                 nameof(BeforeReturnIconToPool), BindingFlags.Static | BindingFlags.NonPublic);
 
-            harmony.Patch(showAndRegister,
-                prefix: new HarmonyMethod(beforeRegister),
-                postfix: new HarmonyMethod(afterRegister));
             harmony.Patch(showHighlight, postfix: new HarmonyMethod(afterShow));
             harmony.Patch(updateHighlight, postfix: new HarmonyMethod(afterUpdate));
 
@@ -77,56 +63,67 @@ namespace TransportPortResourceDisplay {
             CurrentPort = null;
         }
 
-        private static void BeforeShowAndRegisterHighlight(object __0) {
-            CurrentPort = __0 as IoPort;
-        }
-
-        private static void AfterShowAndRegisterHighlight() {
-            CurrentPort = null;
-        }
-
+        // COI 0.7.3 ShowHighlight signature:
+        // ShowHighlight(PortHighlightSpec, Vector3, Direction903d, int, Option<IoPort>)
+        // The port is the fifth argument; do not infer it from a separate renderer hook.
         private static void AfterShowHighlight(
             object __0,
             Vector3 __1,
             object __2,
+            int __3,
+            object __4,
             object __result) {
 
-            IoPort port = CurrentPort;
-            if (port == null || __0 == null || __result == null ||
-                !NativePortHighlightPatch.IsInjectedIconPort(port))
-                return;
+            try {
+                if (__0 == null || __4 == null || __result == null)
+                    return;
 
-            TransportPortResourceDisplayController controller =
-                TransportPortResourceDisplayController.Current;
-            if (controller == null)
-                return;
+                object hasValue = ReadMember(__4, "HasValue");
+                if (!(hasValue is bool) || !(bool)hasValue)
+                    return;
 
-            string expectedIconPath;
-            bool isConflict;
-            if (!controller.TryGetIconPath(port, out expectedIconPath, out isConflict))
-                return;
+                IoPort port = ReadMember(__4, "Value") as IoPort;
+                if (port == null || !NativePortHighlightPatch.IsInjectedIconPort(port))
+                    return;
 
-            string actualIconPath = GetSingleIconPath(__0);
-            if (!String.Equals(actualIconPath, expectedIconPath, StringComparison.Ordinal))
-                return;
+                TransportPortResourceDisplayController controller =
+                    TransportPortResourceDisplayController.Current;
+                if (controller == null)
+                    return;
 
-            GameObject icon = GetIconGameObject(__result);
-            if (icon == null)
-                return;
+                string expectedIconPath;
+                bool isConflict;
+                if (!controller.TryGetIconPath(port, out expectedIconPath, out isConflict))
+                    return;
 
-            ModIcons.Add(icon);
-            icon.transform.localPosition = GetResourceIconPosition(__1, GetDirectionIndex(__2));
+                string actualIconPath = GetSingleIconPath(__0);
+                if (!String.Equals(actualIconPath, expectedIconPath, StringComparison.Ordinal))
+                    return;
+
+                GameObject icon = GetIconGameObject(__result);
+                if (icon == null)
+                    return;
+
+                ModIcons.Add(icon);
+                icon.transform.localPosition = GetResourceIconPosition(__1, GetDirectionIndex(__2));
+            } catch (Exception ex) {
+                Log.Warning("TransportPortResourceDisplay: could not position resource icon: " + ex);
+            }
         }
 
         private static void AfterUpdateHighlight(object __0, Vector3 __1, object __2) {
-            if (__0 == null)
-                return;
+            try {
+                if (__0 == null)
+                    return;
 
-            GameObject icon = GetIconGameObject(__0);
-            if (icon == null || !ModIcons.Contains(icon))
-                return;
+                GameObject icon = GetIconGameObject(__0);
+                if (icon == null || !ModIcons.Contains(icon))
+                    return;
 
-            icon.transform.localPosition = GetResourceIconPosition(__1, GetDirectionIndex(__2));
+                icon.transform.localPosition = GetResourceIconPosition(__1, GetDirectionIndex(__2));
+            } catch (Exception ex) {
+                Log.Warning("TransportPortResourceDisplay: could not update resource icon position: " + ex);
+            }
         }
 
         private static void BeforeReturnIconToPool(ref GameObject iconGo) {
@@ -156,11 +153,11 @@ namespace TransportPortResourceDisplay {
         }
 
         private static string GetSingleIconPath(object highlightSpec) {
-            object iconSpecOption = ReadMember(highlightSpec, "IconSpec");
-            if (iconSpecOption == null || !(bool)ReadMember(iconSpecOption, "HasValue"))
+            // PortHighlightSpec.IconSpec is MultiIconSpec directly, not Option<MultiIconSpec>.
+            object iconSpec = ReadMember(highlightSpec, "IconSpec");
+            if (iconSpec == null)
                 return null;
 
-            object iconSpec = ReadMember(iconSpecOption, "Value");
             object paths = ReadMember(iconSpec, "PrefabPaths");
             IEnumerable enumerable = paths as IEnumerable;
             if (enumerable == null)
