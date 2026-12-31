@@ -4,9 +4,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
 using Mafi;
-using Mafi.Core.Ports.Io;
 using Mafi.Unity.Ports.Io;
-using Mafi.Unity.Utils;
 using UnityEngine;
 
 namespace TransportPortResourceDisplay {
@@ -70,29 +68,14 @@ namespace TransportPortResourceDisplay {
             object __result) {
 
             try {
-                if (__0 == null || __4 == null || __result == null)
+                if (__0 == null || __result == null)
                     return;
 
-                object hasValue = ReadMember(__4, "HasValue");
-                if (!(hasValue is bool) || !(bool)hasValue)
-                    return;
-
-                IoPort port = ReadMember(__4, "Value") as IoPort;
-                if (port == null || !NativePortHighlightPatch.IsInjectedIconPort(port))
-                    return;
-
-                TransportPortResourceDisplayController controller =
-                    TransportPortResourceDisplayController.Current;
-                if (controller == null)
-                    return;
-
-                string expectedIconPath;
-                bool isConflict;
-                if (!controller.TryGetIconPath(port, out expectedIconPath, out isConflict))
-                    return;
-
+                // The fifth ShowHighlight argument is only an optional collider
+                // port and is commonly empty. Identify mod icons by the exact
+                // prefab path injected into PortHighlightSpec.IconSpec instead.
                 string actualIconPath = GetSingleIconPath(__0);
-                if (!String.Equals(actualIconPath, expectedIconPath, StringComparison.Ordinal))
+                if (!NativePortHighlightPatch.IsInjectedIconPath(actualIconPath))
                     return;
 
                 GameObject icon = GetIconGameObject(__result);
