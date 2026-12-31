@@ -35,6 +35,11 @@ namespace TransportPortResourceDisplay {
 
                 _harmony = new Harmony("Milten98.TransportPortResourceDisplay");
                 NativePortHighlightPatch.Install(_harmony);
+                try {
+                    PortResourceIconPositionPatch.Install(_harmony);
+                } catch (Exception positionEx) {
+                    Log.Warning("TransportPortResourceDisplay: icon positioning hook unavailable; resource icons will keep native positions: " + positionEx);
+                }
 
                 Log.Info("TransportPortResourceDisplay: initialized for Captain of Industry 0.7.3.");
             } catch (Exception ex) {
@@ -44,6 +49,9 @@ namespace TransportPortResourceDisplay {
         }
 
         public void Dispose() {
+            PortResourceIconPositionPatch.Reset();
+            NativePortHighlightPatch.ResetInjectedIconPorts();
+
             if (_harmony != null) {
                 _harmony.UnpatchAll("Milten98.TransportPortResourceDisplay");
                 _harmony = null;
