@@ -27,14 +27,21 @@ namespace TransportPortResourceDisplay {
         // Publish a completed snapshot so the renderer can safely identify
         // only ports whose IconSpec was actually injected by this mod.
         private static volatile HashSet<IoPort> InjectedIconPorts = new HashSet<IoPort>();
+        private static volatile HashSet<string> InjectedIconPaths = new HashSet<string>(StringComparer.Ordinal);
 
         internal static bool IsInjectedIconPort(IoPort port) {
             HashSet<IoPort> snapshot = InjectedIconPorts;
             return port != null && snapshot.Contains(port);
         }
 
+        internal static bool IsInjectedIconPath(string path) {
+            HashSet<string> snapshot = InjectedIconPaths;
+            return !String.IsNullOrEmpty(path) && snapshot.Contains(path);
+        }
+
         internal static void ResetInjectedIconPorts() {
             InjectedIconPorts = new HashSet<IoPort>();
+            InjectedIconPaths = new HashSet<string>(StringComparer.Ordinal);
         }
 
         internal static void Install(Harmony harmony) {
@@ -95,6 +102,7 @@ namespace TransportPortResourceDisplay {
             }
 
             var injectedPorts = new HashSet<IoPort>();
+            var injectedPaths = new HashSet<string>(StringComparer.Ordinal);
 
             Type listType = originalList.GetType();
             Type pairType = listType.GetGenericArguments()[0];
@@ -128,6 +136,7 @@ namespace TransportPortResourceDisplay {
                         portHighlightSpecType, spec, iconSpec, isConflict);
                     replacementPair = Activator.CreateInstance(pairType, port, replacementSpec);
                     injectedPorts.Add(port);
+                    injectedPaths.Add(iconPath);
                 }
 
                 addMethod.Invoke(replacementList, new[] { replacementPair });
@@ -135,6 +144,7 @@ namespace TransportPortResourceDisplay {
 
             resultsField.SetValue(request, replacementList);
             InjectedIconPorts = injectedPorts;
+            InjectedIconPaths = injectedPaths;
         }
 
         private static MethodInfo FindAddMethod(Type listType, Type itemType) {
