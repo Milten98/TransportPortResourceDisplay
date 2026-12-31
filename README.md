@@ -9,22 +9,24 @@ A Captain of Industry 0.7.3 mod that displays the resolved resource icon or warn
 
 ## Build
 
-The project targets .NET Framework 4.8 and references the game's managed assemblies. Those assemblies are not included in this public repository.
+The project targets .NET Framework 4.8 and references the game's managed assemblies. Those assemblies are intentionally not included in this public repository.
 
-Build on a machine that has legally obtained the Captain of Industry 0.7.3 managed assemblies:
+Automated builds retrieve the reference archive from the maintainer's private `COIModsProject` repository using a read-only GitHub Actions secret. See [BUILDING.md](BUILDING.md) for the one-time setup.
+
+For a local build on a machine that has legally obtained the Captain of Industry 0.7.3 managed assemblies:
 
 ```bash
 dotnet build Mods/TransportPortResourceDisplay/Source/TransportPortResourceDisplay.csproj -c Release -p:ManagedDir="/path/to/COI/Managed"
 ```
 
-The `ManagedDir` directory must contain at least `Mafi.dll`, `Mafi.Core.dll`, `Mafi.Base.dll`, `Mafi.Unity.dll`, `Mafi.UnityCore.dll`, and `UnityEngine.CoreModule.dll`.
+The `ManagedDir` directory must contain `Mafi.dll`, `Mafi.Core.dll`, `Mafi.Base.dll`, `Mafi.Unity.dll`, `Mafi.UnityCore.dll`, and `UnityEngine.CoreModule.dll`.
 
 ## Install
 
-Copy the complete `TransportPortResourceDisplay` package folder, including `0Harmony.dll`, into the game's `Mods` directory. A ready-to-install ZIP is published under GitHub Releases only after a successful build and validation.
+Copy the complete `TransportPortResourceDisplay` package folder, including `0Harmony.dll`, into the game's `Mods` directory. A ready-to-install ZIP will be published under GitHub Releases only after a successful build.
 
 ## Important
 
-- Game DLLs and other proprietary game files are intentionally not stored in this repository.
+- Game DLLs and other proprietary game files are not stored in this repository.
 - A successful compile does not establish correct in-game behavior. Each change to native port rendering must be tested in Captain of Industry 0.7.3.
 - Native port arrows and native behavior must remain unchanged.
