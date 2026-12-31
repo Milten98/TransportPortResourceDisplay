@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
+using Mafi.Core;
 using HarmonyLib;
 using Mafi;
 using Mafi.Unity.Ports.Io;
@@ -61,12 +62,12 @@ namespace TransportPortResourceDisplay {
         // ShowHighlight(PortHighlightSpec, Vector3, Direction903d, int, Option<IoPort>)
         // The port is the fifth argument; do not infer it from a separate renderer hook.
         private static void AfterShowHighlight(
-            object __0,
+            PortHighlightSpec __0,
             Vector3 __1,
-            object __2,
+            Direction903d __2,
             int __3,
             object __4,
-            object __result) {
+            PortHighlightData __result) {
 
             try {
                 if (__0 == null || __result == null)
@@ -84,22 +85,19 @@ namespace TransportPortResourceDisplay {
                     return;
 
                 ModIcons.Add(icon);
-                icon.transform.localPosition = GetResourceIconPosition(__1, GetDirectionIndex(__2));
+                icon.transform.localPosition = GetResourceIconPosition(__1, __2.DirectionIndex);
             } catch (Exception ex) {
                 Log.Warning("TransportPortResourceDisplay: could not position resource icon: " + ex);
             }
         }
 
-        private static void AfterUpdateHighlight(object __0, Vector3 __1, object __2) {
+        private static void AfterUpdateHighlight(PortHighlightData __0, Vector3 __1, Direction903d __2) {
             try {
-                if (__0 == null)
-                    return;
-
                 GameObject icon = GetIconGameObject(__0);
                 if (icon == null || !ModIcons.Contains(icon))
                     return;
 
-                icon.transform.localPosition = GetResourceIconPosition(__1, GetDirectionIndex(__2));
+                icon.transform.localPosition = GetResourceIconPosition(__1, __2.DirectionIndex);
             } catch (Exception ex) {
                 Log.Warning("TransportPortResourceDisplay: could not update resource icon position: " + ex);
             }
@@ -108,10 +106,6 @@ namespace TransportPortResourceDisplay {
         private static void BeforeReturnIconToPool(ref GameObject iconGo) {
             if (iconGo != null)
                 ModIcons.Remove(iconGo);
-        }
-
-        private static int GetDirectionIndex(object direction) {
-            return Convert.ToInt32(ReadMember(direction, "DirectionIndex"));
         }
 
         private static Vector3 GetResourceIconPosition(Vector3 portPosition, int directionIndex) {
@@ -140,25 +134,11 @@ namespace TransportPortResourceDisplay {
             return offsets;
         }
 
-        private static string GetSingleIconPath(object highlightSpec) {
-            // PortHighlightSpec.IconSpec is MultiIconSpec directly, not Option<MultiIconSpec>.
-            object iconSpec = ReadMember(highlightSpec, "IconSpec");
-            if (iconSpec == null)
+        private static string GetSingleIconPath(PortHighlightSpec highlightSpec) {
+            if (!highlightSpec.IconSpec.HasValue)
                 return null;
 
-            // Some COI builds expose IconSpec as Option<MultiIconSpec>;
-            // tolerate both that shape and a direct MultiIconSpec.
-            object hasValue = TryReadMember(iconSpec, "HasValue");
-            if (hasValue is bool) {
-                if (!(bool)hasValue)
-                    return null;
-                iconSpec = ReadMember(iconSpec, "Value");
-                if (iconSpec == null)
-                    return null;
-            }
-
-            object paths = ReadMember(iconSpec, "PrefabPaths");
-            IEnumerable enumerable = paths as IEnumerable;
+            IEnumerable enumerable = highlightSpec.IconSpec.Value.PrefabPaths;
             if (enumerable == null)
                 return null;
 
@@ -174,19 +154,8 @@ namespace TransportPortResourceDisplay {
             return result;
         }
 
-        private static GameObject GetIconGameObject(object highlightData) {
-            object iconOption = ReadMember(highlightData, "IconGo");
-            if (iconOption == null)
-                return null;
-
-            object hasValue = TryReadMember(iconOption, "HasValue");
-            if (hasValue is bool) {
-                if (!(bool)hasValue)
-                    return null;
-                iconOption = ReadMember(iconOption, "Value");
-            }
-
-            return iconOption as GameObject;
+        private static GameObject GetIconGameObject(PortHighlightData highlightData) {
+            return highlightData.IconGo.HasValue ? highlightData.IconGo.Value : null;
         }
 
         private static object TryReadMember(object instance, string name) {
