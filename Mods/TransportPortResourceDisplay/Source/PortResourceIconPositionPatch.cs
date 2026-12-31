@@ -2,7 +2,6 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
-using Mafi.Core;
 using HarmonyLib;
 using Mafi;
 using Mafi.Unity.Ports.Io;
@@ -70,9 +69,6 @@ namespace TransportPortResourceDisplay {
             PortHighlightData __result) {
 
             try {
-                if (__0 == null || __result == null)
-                    return;
-
                 // The fifth ShowHighlight argument is only an optional collider
                 // port and is commonly empty. Identify mod icons by the exact
                 // prefab path injected into PortHighlightSpec.IconSpec instead.
@@ -158,25 +154,5 @@ namespace TransportPortResourceDisplay {
             return highlightData.IconGo.HasValue ? highlightData.IconGo.Value : null;
         }
 
-        private static object TryReadMember(object instance, string name) {
-            if (instance == null)
-                return null;
-
-            Type type = instance.GetType();
-            FieldInfo field = type.GetField(name, InstanceFlags);
-            if (field != null)
-                return field.GetValue(instance);
-
-            PropertyInfo property = type.GetProperty(name, InstanceFlags);
-            return property == null ? null : property.GetValue(instance, null);
-        }
-
-        private static object ReadMember(object instance, string name) {
-            object value = TryReadMember(instance, name);
-            if (value != null)
-                return value;
-
-            throw new MissingMemberException(instance == null ? "<null>" : instance.GetType().FullName, name);
-        }
     }
 }
