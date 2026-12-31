@@ -23,9 +23,6 @@ namespace TransportPortResourceDisplay {
 
         private static readonly HashSet<GameObject> ModIcons = new HashSet<GameObject>();
 
-        [ThreadStatic]
-        private static IoPort CurrentPort;
-
         internal static void Install(Harmony harmony) {
             Type chunkType = typeof(IoPortsRenderer).GetNestedType(
                 "PortsChunkBase",
@@ -60,7 +57,6 @@ namespace TransportPortResourceDisplay {
 
         internal static void Reset() {
             ModIcons.Clear();
-            CurrentPort = null;
         }
 
         // COI 0.7.3 ShowHighlight signature:
