@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
-using System.Text;
 using HarmonyLib;
 using Mafi;
 using Mafi.Unity.Ports.Io;
+using Mafi.Core.Ports.Io;
 using Mafi.Unity.Utils;
 using UnityEngine;
 
@@ -17,7 +17,7 @@ namespace TransportPortResourceDisplay {
         private static readonly BindingFlags InstanceFlags =
             BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
 
-        private static readonly HashSet<GameObject> ModIcons = new HashSet<GameObject>();
+        private static readonly Dictionary<GameObject, float> ModIconMinLocalZ = new Dictionary<GameObject, float>();
         private static readonly Vector3[] NativeArrowOffsets = ReadOffsetArray("PORT_ARROW_OFFSETS");
         private static int ShowCalls;
         private static int UpdateCalls;
@@ -56,7 +56,7 @@ namespace TransportPortResourceDisplay {
         }
 
         internal static void Reset() {
-            ModIcons.Clear();
+            ModIconMinLocalZ.Clear();
             PositionLogs = 0;
             ShowCalls = 0;
             UpdateCalls = 0;
@@ -71,23 +71,18 @@ namespace TransportPortResourceDisplay {
             PortHighlightData __result) {
 
             try {
-                ShowCalls++;
-                string actualIconPath = GetSingleIconPath(__0);
-                bool isInjected = NativePortHighlightPatch.IsInjectedIconPath(actualIconPath);
+                IoPort port = GetIoPortArgument(__4);
+                bool isInjected = NativePortHighlightPatch.IsInjectedIconPort(port);
                 GameObject icon = GetIconGameObject(__result);
-                if (ShowCalls <= 24) {
-                    Log.Info("TransportPortResourceDisplay: ShowHighlight diagnostic; call=" + ShowCalls +
-                        ", path=" + (actualIconPath ?? "<none>") + ", injected=" + isInjected +
-                        ", icon=" + (icon == null ? "<null>" : icon.name) +
-                        ", direction=" + __2.DirectionIndex +
-                        ", portType=" + ReadPortType(__result) +
-                        ", geometry={" + DescribeIconGeometry(icon) + "}.");
-                }
+
                 if (!isInjected || icon == null)
                     return;
 
-                ModIcons.Add(icon);
-                ApplyPosition(icon, __1, __2.DirectionIndex);
+                // Identify our icon by the exact port whose highlight spec we injected.
+                // Prefab paths are shared with native buildings and are not a safe identity.
+                float minLocalZ = GetIconLocalMinZ(icon);
+                ModIconMinLocalZ[icon] = minLocalZ;
+                ApplyPosition(icon, __1, __2.DirectionIndex, minLocalZ);
             } catch (Exception ex) {
                 Log.Warning("TransportPortResourceDisplay: could not position resource icon: " + ex);
             }
@@ -95,123 +90,77 @@ namespace TransportPortResourceDisplay {
 
         private static void AfterUpdateHighlight(PortHighlightData __0, Vector3 __1, Direction903d __2) {
             try {
-                UpdateCalls++;
                 GameObject icon = GetIconGameObject(__0);
-                bool tracked = icon != null && ModIcons.Contains(icon);
-                if (UpdateCalls <= 24) {
-                    Log.Info("TransportPortResourceDisplay: UpdateHighlight diagnostic; call=" + UpdateCalls +
-                        ", tracked=" + tracked + ", icon=" + (icon == null ? "<null>" : icon.name) +
-                        ", trackedCount=" + ModIcons.Count + ", direction=" + __2.DirectionIndex +
-                        ", prePosition=" + (icon == null ? "<null>" : icon.transform.localPosition.ToString()) + ".");
-                }
-                if (!tracked)
+                float minLocalZ;
+                if (icon == null || !ModIconMinLocalZ.TryGetValue(icon, out minLocalZ))
                     return;
 
-                ApplyPosition(icon, __1, __2.DirectionIndex);
+                // Keep the initial pivot-to-bottom correction. Re-measuring after the
+                // renderer billboards the quad would make its Z extent camera-dependent.
+                ApplyPosition(icon, __1, __2.DirectionIndex, minLocalZ);
             } catch (Exception ex) {
                 Log.Warning("TransportPortResourceDisplay: could not update resource icon position: " + ex);
             }
         }
 
-        private static void ApplyPosition(GameObject icon, Vector3 portPosition, int directionIndex) {
-            Vector3 position = GetResourceIconPosition(icon, portPosition, directionIndex);
+        private static void ApplyPosition(GameObject icon, Vector3 portPosition, int directionIndex, float minLocalZ) {
+            Vector3 position = GetResourceIconPosition(portPosition, directionIndex, minLocalZ);
             icon.transform.localPosition = position;
-
-            if (PositionLogs < 12) {
-                PositionLogs++;
-                Log.Info("TransportPortResourceDisplay: applied resource icon position " +
-                    position + " for port direction " + directionIndex +
-                    ", localMinZ=" + GetIconLocalMinZ(icon) + ".");
-            }
         }
 
         private static void BeforeReturnIconToPool(ref GameObject iconGo) {
             if (iconGo != null)
-                ModIcons.Remove(iconGo);
+                ModIconMinLocalZ.Remove(iconGo);
         }
 
-        private static Vector3 GetResourceIconPosition(GameObject icon, Vector3 portPosition, int directionIndex) {
+        private static Vector3 GetResourceIconPosition(Vector3 portPosition, int directionIndex, float minLocalZ) {
             if (directionIndex < 0 ||
                 directionIndex >= NativeArrowOffsets.Length)
                 throw new ArgumentOutOfRangeException(nameof(directionIndex));
 
             Vector3 arrowOffset = NativeArrowOffsets[directionIndex];
 
-            // Horizontal ports (directions 0, 1, 3, 4): place the icon at 2 x 0.9 = 1.8 units
-            // from the port along the native arrow direction. Then align
-            // the bottom of the icon's rendered geometry with the arrow's
-            // height. This compensates for the prefab's own pivot/height.
+            // The resource icon is placed 1.8 units outward from the port.
+            // Cache the initial pivot-to-bottom correction once at creation;
+            // do not recalculate it as the camera rotates the billboard.
             if (directionIndex == 0 || directionIndex == 1 || directionIndex == 3 || directionIndex == 4) {
                 Vector3 position = portPosition + arrowOffset * 2f;
-                position.z = portPosition.z + arrowOffset.z - GetIconLocalMinZ(icon);
+                position.z = portPosition.z + arrowOffset.z - minLocalZ;
                 return position;
             }
 
-            // Vertical-facing ports use the same 1.8-unit outward distance.
-            // There is no separate vertical axis on which to lower the icon:
-            // the port's outward direction is itself vertical.
             return portPosition + arrowOffset * 2f;
         }
 
-        private static string ReadPortType(PortHighlightData data) {
-            try {
-                object value = data.GetType().GetProperty("PortType", InstanceFlags)?.GetValue(data, null);
-                return value == null ? "<unknown>" : value.ToString();
-            } catch {
-                return "<unavailable>";
-            }
+        private static IoPort GetIoPortArgument(object portOption) {
+            if (portOption == null)
+                return null;
+
+            IoPort directPort = portOption as IoPort;
+            if (directPort != null)
+                return directPort;
+
+            object hasValue = ReadMember(portOption, "HasValue");
+            if (hasValue == null || !Convert.ToBoolean(hasValue))
+                return null;
+
+            return ReadMember(portOption, "Value") as IoPort;
         }
 
-        private static string DescribeIconGeometry(GameObject icon) {
-            if (icon == null)
-                return "<null>";
-            var result = new StringBuilder();
-            Component[] components = icon.GetComponentsInChildren<Component>(true);
-            int described = 0;
-            foreach (Component component in components) {
-                if (component == null)
-                    continue;
-                if (described >= 16) {
-                    result.Append("...");
-                    break;
-                }
-                described++;
-                result.Append(component.GetType().Name);
-                if (component is Renderer renderer) {
-                    Bounds b = renderer.localBounds;
-                    result.Append("[enabled=").Append(renderer.enabled)
-                        .Append(",localBounds=").Append(b)
-                        .Append(",parentLocalZ=").Append(GetRendererMinParentLocalZ(renderer, icon.transform.parent))
-                        .Append("]");
-                } else if (component is MeshFilter meshFilter && meshFilter.sharedMesh != null) {
-                    result.Append("[meshBounds=").Append(meshFilter.sharedMesh.bounds).Append("]");
-                } else if (component is SpriteRenderer spriteRenderer && spriteRenderer.sprite != null) {
-                    result.Append("[spriteBounds=").Append(spriteRenderer.sprite.bounds).Append("]");
-                }
-                result.Append(";");
-            }
-            return result.ToString();
-        }
+        private static object ReadMember(object instance, string name) {
+            if (instance == null)
+                return null;
 
-        private static float GetRendererMinParentLocalZ(Renderer renderer, Transform parent) {
-            Bounds bounds = renderer.localBounds;
-            Vector3 min = bounds.min;
-            Vector3 max = bounds.max;
-            float result = Single.PositiveInfinity;
-            for (int x = 0; x < 2; x++) {
-                for (int y = 0; y < 2; y++) {
-                    for (int z = 0; z < 2; z++) {
-                        Vector3 corner = new Vector3(
-                            x == 0 ? min.x : max.x,
-                            y == 0 ? min.y : max.y,
-                            z == 0 ? min.z : max.z);
-                        float localZ = parent == null ? renderer.transform.TransformPoint(corner).z : parent.InverseTransformPoint(renderer.transform.TransformPoint(corner)).z;
-                        if (localZ < result)
-                            result = localZ;
-                    }
-                }
-            }
-            return Single.IsInfinity(result) ? 0f : result;
+            Type type = instance.GetType();
+            FieldInfo field = type.GetField(name, InstanceFlags);
+            if (field != null)
+                return field.GetValue(instance);
+
+            PropertyInfo property = type.GetProperty(name, InstanceFlags);
+            if (property != null)
+                return property.GetValue(instance, null);
+
+            throw new MissingMemberException(type.FullName, name);
         }
 
         private static float GetIconLocalMinZ(GameObject icon) {
@@ -227,12 +176,6 @@ namespace TransportPortResourceDisplay {
                 if (renderer == null || !renderer.enabled)
                     continue;
 
-                // Measure the rendered corners in the parent port-chunk coordinate system.
-                // The icon quad is rotated to face its port; measuring in the
-                // icon root local space cancels that rotation and reports zero
-                // vertical extent even though the quad has a visible height.
-                // Renderer.bounds is a world-space AABB, so transform the eight
-                // localBounds corners directly into the parent coordinate frame.
                 Bounds bounds = renderer.localBounds;
                 Vector3 min = bounds.min;
                 Vector3 max = bounds.max;
@@ -257,6 +200,10 @@ namespace TransportPortResourceDisplay {
             }
 
             return found ? minZ : 0f;
+        }
+
+        private static GameObject GetIconGameObject(PortHighlightData highlightData) {
+            return highlightData.IconGo.HasValue ? highlightData.IconGo.Value : null;
         }
 
         private static Vector3[] ReadOffsetArray(string fieldName) {
