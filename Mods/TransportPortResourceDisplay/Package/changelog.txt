@@ -1,3 +1,7 @@
+0.3.16
+- Fix empty IconSpec detection: Option<MultiIconSpec> is checked via HasValue rather than comparing the boxed Option value to null.
+- This allows mod-injected icons to be recognized by the renderer positioning hooks; positioning still requires in-game verification.
+
 0.3.15
 - Place the mod resource/warning icon 1.8 units outward from the port in all six port directions (2 x the native 0.9 arrow offset).
 - For horizontal ports, align the bottom of the icon's rendered geometry with the native arrow height using renderer bounds, accounting for prefab pivot and icon height.
