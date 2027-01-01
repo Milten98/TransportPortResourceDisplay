@@ -1,3 +1,8 @@
+0.3.20
+- Measure rendered icon bounds relative to the icon pivot before calculating the vertical alignment, avoiding double-counting the current icon offset.
+- Preserve the 1.8-unit outward offset and native arrow position.
+- Requires in-game verification.
+
 0.3.19
 - Measure the icon's rendered bounds in the parent port-chunk coordinate system. The icon's own local coordinates cancel its rotation and incorrectly report zero vertical extent.
 - Align the lower edge with the native arrow height while keeping the resource icon 1.8 units outward from the port; native arrows remain untouched.
