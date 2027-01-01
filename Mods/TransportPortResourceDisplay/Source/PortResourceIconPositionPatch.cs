@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Text;
 using HarmonyLib;
 using Mafi;
 using Mafi.Unity.Ports.Io;
@@ -18,8 +19,6 @@ namespace TransportPortResourceDisplay {
 
         private static readonly HashSet<GameObject> ModIcons = new HashSet<GameObject>();
         private static readonly Vector3[] NativeArrowOffsets = ReadOffsetArray("PORT_ARROW_OFFSETS");
-        private static bool HasLoggedShow;
-        private static bool HasLoggedUpdate;
         private static int ShowCalls;
         private static int UpdateCalls;
         private static int PositionLogs;
@@ -59,8 +58,6 @@ namespace TransportPortResourceDisplay {
         internal static void Reset() {
             ModIcons.Clear();
             PositionLogs = 0;
-            HasLoggedShow = false;
-            HasLoggedUpdate = false;
             ShowCalls = 0;
             UpdateCalls = 0;
         }
@@ -78,12 +75,13 @@ namespace TransportPortResourceDisplay {
                 string actualIconPath = GetSingleIconPath(__0);
                 bool isInjected = NativePortHighlightPatch.IsInjectedIconPath(actualIconPath);
                 GameObject icon = GetIconGameObject(__result);
-                if (!HasLoggedShow) {
-                    HasLoggedShow = true;
-                    Log.Info("TransportPortResourceDisplay: ShowHighlight diagnostic; calls=" + ShowCalls +
+                if (ShowCalls <= 24) {
+                    Log.Info("TransportPortResourceDisplay: ShowHighlight diagnostic; call=" + ShowCalls +
                         ", path=" + (actualIconPath ?? "<none>") + ", injected=" + isInjected +
                         ", icon=" + (icon == null ? "<null>" : icon.name) +
-                        ", direction=" + __2.DirectionIndex + ".");
+                        ", direction=" + __2.DirectionIndex +
+                        ", portType=" + ReadPortType(__result) +
+                        ", geometry={" + DescribeIconGeometry(icon) + "}.");
                 }
                 if (!isInjected || icon == null)
                     return;
@@ -100,11 +98,11 @@ namespace TransportPortResourceDisplay {
                 UpdateCalls++;
                 GameObject icon = GetIconGameObject(__0);
                 bool tracked = icon != null && ModIcons.Contains(icon);
-                if (!HasLoggedUpdate) {
-                    HasLoggedUpdate = true;
-                    Log.Info("TransportPortResourceDisplay: UpdateHighlight diagnostic; calls=" + UpdateCalls +
+                if (UpdateCalls <= 24) {
+                    Log.Info("TransportPortResourceDisplay: UpdateHighlight diagnostic; call=" + UpdateCalls +
                         ", tracked=" + tracked + ", icon=" + (icon == null ? "<null>" : icon.name) +
-                        ", trackedCount=" + ModIcons.Count + ", direction=" + __2.DirectionIndex + ".");
+                        ", trackedCount=" + ModIcons.Count + ", direction=" + __2.DirectionIndex +
+                        ", prePosition=" + (icon == null ? "<null>" : icon.transform.localPosition.ToString()) + ".");
                 }
                 if (!tracked)
                     return;
@@ -153,6 +151,67 @@ namespace TransportPortResourceDisplay {
             // There is no separate vertical axis on which to lower the icon:
             // the port's outward direction is itself vertical.
             return portPosition + arrowOffset * 2f;
+        }
+
+        private static string ReadPortType(PortHighlightData data) {
+            try {
+                object value = data.GetType().GetProperty("PortType", InstanceFlags)?.GetValue(data, null);
+                return value == null ? "<unknown>" : value.ToString();
+            } catch {
+                return "<unavailable>";
+            }
+        }
+
+        private static string DescribeIconGeometry(GameObject icon) {
+            if (icon == null)
+                return "<null>";
+            var result = new StringBuilder();
+            Component[] components = icon.GetComponentsInChildren<Component>(true);
+            int described = 0;
+            foreach (Component component in components) {
+                if (component == null)
+                    continue;
+                if (described >= 16) {
+                    result.Append("...");
+                    break;
+                }
+                described++;
+                result.Append(component.GetType().Name);
+                if (component is Renderer renderer) {
+                    Bounds b = renderer.localBounds;
+                    result.Append("[enabled=").Append(renderer.enabled)
+                        .Append(",localBounds=").Append(b)
+                        .Append(",rootLocalZ=").Append(GetRendererMinRootLocalZ(renderer, icon.transform))
+                        .Append("]");
+                } else if (component is MeshFilter meshFilter && meshFilter.sharedMesh != null) {
+                    result.Append("[meshBounds=").Append(meshFilter.sharedMesh.bounds).Append("]");
+                } else if (component is SpriteRenderer spriteRenderer && spriteRenderer.sprite != null) {
+                    result.Append("[spriteBounds=").Append(spriteRenderer.sprite.bounds).Append("]");
+                }
+                result.Append(";");
+            }
+            return result.ToString();
+        }
+
+        private static float GetRendererMinRootLocalZ(Renderer renderer, Transform root) {
+            Bounds bounds = renderer.localBounds;
+            Vector3 min = bounds.min;
+            Vector3 max = bounds.max;
+            float result = Single.PositiveInfinity;
+            for (int x = 0; x < 2; x++) {
+                for (int y = 0; y < 2; y++) {
+                    for (int z = 0; z < 2; z++) {
+                        Vector3 corner = new Vector3(
+                            x == 0 ? min.x : max.x,
+                            y == 0 ? min.y : max.y,
+                            z == 0 ? min.z : max.z);
+                        float localZ = root.InverseTransformPoint(renderer.transform.TransformPoint(corner)).z;
+                        if (localZ < result)
+                            result = localZ;
+                    }
+                }
+            }
+            return Single.IsInfinity(result) ? 0f : result;
         }
 
         private static float GetIconLocalMinZ(GameObject icon) {
