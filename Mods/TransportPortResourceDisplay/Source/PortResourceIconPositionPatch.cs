@@ -18,7 +18,6 @@ namespace TransportPortResourceDisplay {
 
         private static readonly HashSet<GameObject> ModIcons = new HashSet<GameObject>();
         private static readonly Vector3[] NativeArrowOffsets = ReadOffsetArray("PORT_ARROW_OFFSETS");
-        private static bool HasLoggedPosition;
         private static bool HasLoggedShow;
         private static bool HasLoggedUpdate;
         private static int ShowCalls;
@@ -59,7 +58,6 @@ namespace TransportPortResourceDisplay {
 
         internal static void Reset() {
             ModIcons.Clear();
-            HasLoggedPosition = false;
             PositionLogs = 0;
             HasLoggedShow = false;
             HasLoggedUpdate = false;
