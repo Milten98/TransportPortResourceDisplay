@@ -17,7 +17,6 @@ namespace TransportPortResourceDisplay {
             BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
 
         private static readonly HashSet<GameObject> ModIcons = new HashSet<GameObject>();
-        private static readonly Vector3[] NativeIconOffsets = ReadOffsetArray("PORT_ICON_OFFSETS");
         private static readonly Vector3[] NativeArrowOffsets = ReadOffsetArray("PORT_ARROW_OFFSETS");
         private static bool HasLoggedPosition;
 
@@ -128,10 +127,10 @@ namespace TransportPortResourceDisplay {
                 return position;
             }
 
-            // Keep the game's native placement for vertical-facing ports;
-            // their outward axis is also the vertical axis, so the horizontal
-            // arrow-height alignment above does not apply.
-            return portPosition + NativeIconOffsets[directionIndex] + arrowOffset;
+            // Vertical-facing ports use the same 1.8-unit outward distance.
+            // There is no separate vertical axis on which to lower the icon:
+            // the port's outward direction is itself vertical.
+            return portPosition + arrowOffset * 2f;
         }
 
         private static float GetIconLocalMinZ(GameObject icon) {
