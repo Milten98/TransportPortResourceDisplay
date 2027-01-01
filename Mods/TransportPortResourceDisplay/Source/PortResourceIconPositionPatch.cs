@@ -181,7 +181,7 @@ namespace TransportPortResourceDisplay {
                     Bounds b = renderer.localBounds;
                     result.Append("[enabled=").Append(renderer.enabled)
                         .Append(",localBounds=").Append(b)
-                        .Append(",rootLocalZ=").Append(GetRendererMinRootLocalZ(renderer, icon.transform))
+                        .Append(",parentLocalZ=").Append(GetRendererMinParentLocalZ(renderer, icon.transform.parent))
                         .Append("]");
                 } else if (component is MeshFilter meshFilter && meshFilter.sharedMesh != null) {
                     result.Append("[meshBounds=").Append(meshFilter.sharedMesh.bounds).Append("]");
@@ -193,7 +193,7 @@ namespace TransportPortResourceDisplay {
             return result.ToString();
         }
 
-        private static float GetRendererMinRootLocalZ(Renderer renderer, Transform root) {
+        private static float GetRendererMinParentLocalZ(Renderer renderer, Transform parent) {
             Bounds bounds = renderer.localBounds;
             Vector3 min = bounds.min;
             Vector3 max = bounds.max;
@@ -205,7 +205,7 @@ namespace TransportPortResourceDisplay {
                             x == 0 ? min.x : max.x,
                             y == 0 ? min.y : max.y,
                             z == 0 ? min.z : max.z);
-                        float localZ = root.InverseTransformPoint(renderer.transform.TransformPoint(corner)).z;
+                        float localZ = parent == null ? renderer.transform.TransformPoint(corner).z : parent.InverseTransformPoint(renderer.transform.TransformPoint(corner)).z;
                         if (localZ < result)
                             result = localZ;
                     }
@@ -219,7 +219,7 @@ namespace TransportPortResourceDisplay {
             if (renderers == null || renderers.Length == 0)
                 return 0f;
 
-            Transform root = icon.transform;
+            Transform parent = icon.transform.parent;
             float minZ = Single.PositiveInfinity;
             bool found = false;
 
@@ -227,10 +227,12 @@ namespace TransportPortResourceDisplay {
                 if (renderer == null || !renderer.enabled)
                     continue;
 
-                // Use renderer-local bounds. Renderer.bounds is a world-space
-                // AABB and can be stale immediately after a pooled icon is
-                // repositioned; converting that AABB back to local space can
-                // produce a different vertical extent on subsequent toggles.
+                // Measure the rendered corners in the parent port-chunk coordinate system.
+                // The icon quad is rotated to face its port; measuring in the
+                // icon root local space cancels that rotation and reports zero
+                // vertical extent even though the quad has a visible height.
+                // Renderer.bounds is a world-space AABB, so transform the eight
+                // localBounds corners directly into the parent coordinate frame.
                 Bounds bounds = renderer.localBounds;
                 Vector3 min = bounds.min;
                 Vector3 max = bounds.max;
@@ -243,7 +245,7 @@ namespace TransportPortResourceDisplay {
                                 y == 0 ? min.y : max.y,
                                 z == 0 ? min.z : max.z);
                             Vector3 worldCorner = renderer.transform.TransformPoint(corner);
-                            float localZ = root.InverseTransformPoint(worldCorner).z;
+                            float localZ = parent == null ? worldCorner.z : parent.InverseTransformPoint(worldCorner).z;
                             if (localZ < minZ)
                                 minZ = localZ;
                             found = true;
