@@ -1,3 +1,8 @@
+0.3.19
+- Measure the icon's rendered bounds in the parent port-chunk coordinate system. The icon's own local coordinates cancel its rotation and incorrectly report zero vertical extent.
+- Align the lower edge with the native arrow height while keeping the resource icon 1.8 units outward from the port; native arrows remain untouched.
+- Requires in-game verification.
+
 0.3.18
 - Add bounded diagnostics for each ShowHighlight and UpdateHighlight call, injected prefab identity, PortType, icon hierarchy component types, renderer-local bounds, and mesh/sprite bounds.
 - Do not change the 0.3.17 positioning formula; identify why the runtime icon reports a zero lower bound before making another geometry adjustment.
