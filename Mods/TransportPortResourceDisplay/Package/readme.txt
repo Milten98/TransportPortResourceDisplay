@@ -1,8 +1,8 @@
 Transport Port Resource Display
-Version 0.3.18 (icon geometry diagnostics)
+Version 0.3.19 (parent-space icon geometry fix)
 Captain of Industry 0.7.3
 
-This diagnostic build retains the in-game-confirmed 0.3.9 network and resource-resolution behavior. It logs the actual injected-icon lifecycle, PortType, component types, renderer-local bounds, mesh/sprite bounds, and UpdateHighlight resets so the remaining positioning fault can be identified without changing native visuals.
+This build retains the in-game-confirmed 0.3.9 network and resource-resolution behavior. It measures the icon's rendered lower edge in the parent port-chunk coordinate system, accounting for the icon quad's rotation, then aligns the icon with the native arrow level.
 
 Native arrows, native port highlights, and connector/balancer visuals are not intentionally modified. The positioning change is isolated and requires in-game verification.
 
