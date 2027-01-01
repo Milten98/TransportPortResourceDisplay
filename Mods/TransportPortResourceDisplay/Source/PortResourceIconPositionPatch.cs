@@ -118,11 +118,11 @@ namespace TransportPortResourceDisplay {
 
             Vector3 arrowOffset = NativeArrowOffsets[directionIndex];
 
-            // Horizontal ports: place the icon at 2 x 0.9 = 1.8 units
+            // Horizontal ports (directions 0, 1, 3, 4): place the icon at 2 x 0.9 = 1.8 units
             // from the port along the native arrow direction. Then align
             // the bottom of the icon's rendered geometry with the arrow's
             // height. This compensates for the prefab's own pivot/height.
-            if (directionIndex >= 0 && directionIndex <= 3) {
+            if (directionIndex == 0 || directionIndex == 1 || directionIndex == 3 || directionIndex == 4) {
                 Vector3 position = portPosition + arrowOffset * 2f;
                 position.z = portPosition.z + arrowOffset.z - GetIconLocalMinZ(icon);
                 return position;
