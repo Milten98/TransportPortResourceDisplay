@@ -1,12 +1,7 @@
 0.3.15
-- For horizontal ports, place the mod resource/warning icon 1.8 units outward from the port (2 x the native 0.9 arrow offset).
-- Align the bottom of the icon's rendered geometry with the native arrow height using the actual renderer bounds, accounting for prefab pivot and icon height.
+- Place the mod resource/warning icon 1.8 units outward from the port in all six port directions (2 x the native 0.9 arrow offset).
+- For horizontal ports, align the bottom of the icon's rendered geometry with the native arrow height using renderer bounds, accounting for prefab pivot and icon height.
 - Keep native arrows and native visuals untouched; positioning remains isolated from the confirmed 0.3.9 network behavior.
-- Requires in-game verification.
-
-0.3.14
-- Replace failing reflection-based icon-spec and icon-object lookup with strongly typed COI 0.7.3 PortHighlightSpec and PortHighlightData access.
-- Keep the positioning experiment isolated from the confirmed 0.3.9 network behavior.
 - Requires in-game verification.
 
 0.3.13
