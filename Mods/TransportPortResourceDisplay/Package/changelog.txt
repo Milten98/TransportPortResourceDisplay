@@ -1,3 +1,9 @@
+0.3.21
+- Identify mod-created icons by the exact injected IoPort, never by prefab path shared with native building icons.
+- Cache the icon pivot-to-bottom correction once at creation; do not recalculate it after camera-driven billboard rotation.
+- Remove tracking when the renderer returns an icon to the pool.
+- Preserve the 1.8-unit outward offset and native arrow position; requires in-game verification.
+
 0.3.20
 - Measure rendered icon bounds relative to the icon pivot before calculating the vertical alignment, avoiding double-counting the current icon offset.
 - Preserve the 1.8-unit outward offset and native arrow position.
