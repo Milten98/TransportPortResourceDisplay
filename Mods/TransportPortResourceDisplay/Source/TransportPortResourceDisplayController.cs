@@ -62,12 +62,22 @@ namespace TransportPortResourceDisplay {
 
             if (_iconPaths.TryGetValue(port, out iconPath)) {
                 isConflict = _conflictingPorts.Contains(port);
+
+                // Unknown/unresolved resources have no mod icon. Keep the red
+                // warning icon for confirmed product conflicts only.
+                if (!isConflict && String.Equals(
+                    iconPath, WarningIconPath, StringComparison.Ordinal)) {
+                    iconPath = null;
+                    return false;
+                }
+
                 return true;
             }
 
+            // Do not synthesize a warning icon while topology is unresolved.
             if (IsNetworkEntity(port.OwnerEntity)) {
-                iconPath = WarningIconPath;
-                return true;
+                iconPath = null;
+                return false;
             }
 
             iconPath = null;
