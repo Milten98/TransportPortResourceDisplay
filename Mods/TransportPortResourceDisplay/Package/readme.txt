@@ -1,13 +1,16 @@
 Transport Port Resource Display
-Version 0.3.9 (experimental transparent routing)
+Version 0.3.10
 Captain of Industry 0.7.3
 
-This build starts from the in-game-confirmed 0.3.8 baseline and adds traversal
-through connector (MiniZipper) and distributor/balancer (Zipper) entities.
-These entities are routing nodes only: the mod does not add resource icons to
-their ports and leaves their native port visuals untouched.
+Based directly on the 0.3.9 implementation. Connector (MiniZipper) and
+distributor/balancer (Zipper) entities remain transparent routing nodes and
+their native port visuals remain untouched.
 
-This version has not yet been confirmed in-game.
+Unknown or unresolved resources no longer display the mod's warning icon.
+The red warning icon remains for confirmed product conflicts. No experimental
+icon-positioning hooks or camera-dependent positioning changes are included.
+
+This version requires in-game verification.
 
 Target version: Captain of Industry 0.7.3.
 Legacy installation: copy the complete TransportPortResourceDisplay folder
