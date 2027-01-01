@@ -127,7 +127,7 @@ namespace TransportPortResourceDisplay {
                 bool isConflict;
                 if (port != null &&
                     controller.TryGetIconPath(port, out iconPath, out isConflict) &&
-                    ReadMember(spec, "IconSpec") == null) {
+                    !HasIconSpec(spec)) {
 
                     MultiIconSpec iconSpec = new MultiIconSpec(
                         ImmutableArray.Create(iconPath),
@@ -255,6 +255,16 @@ namespace TransportPortResourceDisplay {
             }
             __result = true;
             return false;
+        }
+        private static bool HasIconSpec(object highlightSpec) {
+            object iconSpecOption = ReadMember(highlightSpec, "IconSpec");
+            if (iconSpecOption == null)
+                return false;
+
+            // IconSpec is Option<MultiIconSpec>, a boxed value type.
+            // The Option instance itself is not null when it represents None.
+            object hasValue = ReadMember(iconSpecOption, "HasValue");
+            return hasValue != null && Convert.ToBoolean(hasValue);
         }
         private static object ReadMember(object instance, string name) {
             if (instance == null)
