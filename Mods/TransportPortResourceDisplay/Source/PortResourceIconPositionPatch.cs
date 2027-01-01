@@ -23,6 +23,7 @@ namespace TransportPortResourceDisplay {
         private static bool HasLoggedUpdate;
         private static int ShowCalls;
         private static int UpdateCalls;
+        private static int PositionLogs;
 
         internal static void Install(Harmony harmony) {
             Type chunkType = typeof(IoPortsRenderer).GetNestedType(
@@ -59,6 +60,7 @@ namespace TransportPortResourceDisplay {
         internal static void Reset() {
             ModIcons.Clear();
             HasLoggedPosition = false;
+            PositionLogs = 0;
             HasLoggedShow = false;
             HasLoggedUpdate = false;
             ShowCalls = 0;
@@ -119,10 +121,11 @@ namespace TransportPortResourceDisplay {
             Vector3 position = GetResourceIconPosition(icon, portPosition, directionIndex);
             icon.transform.localPosition = position;
 
-            if (!HasLoggedPosition) {
-                HasLoggedPosition = true;
+            if (PositionLogs < 12) {
+                PositionLogs++;
                 Log.Info("TransportPortResourceDisplay: applied resource icon position " +
-                    position + " for port direction " + directionIndex + ".");
+                    position + " for port direction " + directionIndex +
+                    ", localMinZ=" + GetIconLocalMinZ(icon) + ".");
             }
         }
 
@@ -167,7 +170,11 @@ namespace TransportPortResourceDisplay {
                 if (renderer == null || !renderer.enabled)
                     continue;
 
-                Bounds bounds = renderer.bounds;
+                // Use renderer-local bounds. Renderer.bounds is a world-space
+                // AABB and can be stale immediately after a pooled icon is
+                // repositioned; converting that AABB back to local space can
+                // produce a different vertical extent on subsequent toggles.
+                Bounds bounds = renderer.localBounds;
                 Vector3 min = bounds.min;
                 Vector3 max = bounds.max;
 
@@ -178,7 +185,8 @@ namespace TransportPortResourceDisplay {
                                 x == 0 ? min.x : max.x,
                                 y == 0 ? min.y : max.y,
                                 z == 0 ? min.z : max.z);
-                            float localZ = root.InverseTransformPoint(corner).z;
+                            Vector3 worldCorner = renderer.transform.TransformPoint(corner);
+                            float localZ = root.InverseTransformPoint(worldCorner).z;
                             if (localZ < minZ)
                                 minZ = localZ;
                             found = true;
