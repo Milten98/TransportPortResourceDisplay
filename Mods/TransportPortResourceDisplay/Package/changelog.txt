@@ -1,3 +1,10 @@
+0.3.10
+- Based directly on the 0.3.9 implementation; no experimental icon-positioning hooks.
+- Hide the unknown/unresolved-resource warning icon on transport ports.
+- Keep the red warning icon for confirmed product conflicts.
+- Preserve 0.3.9 transparent traversal through connectors and balancers.
+- Requires in-game verification.
+
 0.3.9 (experimental transparent routing)
 - Start from the in-game-confirmed 0.3.8 recovery baseline.
 - Traverse Zipper balancers and MiniZipper connectors as transparent routing nodes.
