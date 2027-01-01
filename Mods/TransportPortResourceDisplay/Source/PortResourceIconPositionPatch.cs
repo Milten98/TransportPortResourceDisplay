@@ -245,7 +245,9 @@ namespace TransportPortResourceDisplay {
                                 y == 0 ? min.y : max.y,
                                 z == 0 ? min.z : max.z);
                             Vector3 worldCorner = renderer.transform.TransformPoint(corner);
-                            float localZ = parent == null ? worldCorner.z : parent.InverseTransformPoint(worldCorner).z;
+                            float localZ = parent == null
+                                ? worldCorner.z - icon.transform.position.z
+                                : parent.InverseTransformPoint(worldCorner).z - icon.transform.localPosition.z;
                             if (localZ < minZ)
                                 minZ = localZ;
                             found = true;
