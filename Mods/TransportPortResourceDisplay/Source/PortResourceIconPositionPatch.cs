@@ -220,16 +220,5 @@ namespace TransportPortResourceDisplay {
             return offsets;
         }
 
-        private static string GetSingleIconPath(PortHighlightSpec highlightSpec) {
-            if (!highlightSpec.IconSpec.HasValue)
-                return null;
-
-            var paths = highlightSpec.IconSpec.Value.PrefabPaths;
-            return paths.Length == 1 ? paths[0] : null;
-        }
-
-        private static GameObject GetIconGameObject(PortHighlightData highlightData) {
-            return highlightData.IconGo.HasValue ? highlightData.IconGo.Value : null;
-        }
     }
 }
