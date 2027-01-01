@@ -19,6 +19,10 @@ namespace TransportPortResourceDisplay {
         private static readonly HashSet<GameObject> ModIcons = new HashSet<GameObject>();
         private static readonly Vector3[] NativeArrowOffsets = ReadOffsetArray("PORT_ARROW_OFFSETS");
         private static bool HasLoggedPosition;
+        private static bool HasLoggedShow;
+        private static bool HasLoggedUpdate;
+        private static int ShowCalls;
+        private static int UpdateCalls;
 
         internal static void Install(Harmony harmony) {
             Type chunkType = typeof(IoPortsRenderer).GetNestedType(
@@ -55,6 +59,10 @@ namespace TransportPortResourceDisplay {
         internal static void Reset() {
             ModIcons.Clear();
             HasLoggedPosition = false;
+            HasLoggedShow = false;
+            HasLoggedUpdate = false;
+            ShowCalls = 0;
+            UpdateCalls = 0;
         }
 
         private static void AfterShowHighlight(
@@ -66,12 +74,18 @@ namespace TransportPortResourceDisplay {
             PortHighlightData __result) {
 
             try {
+                ShowCalls++;
                 string actualIconPath = GetSingleIconPath(__0);
-                if (!NativePortHighlightPatch.IsInjectedIconPath(actualIconPath))
-                    return;
-
+                bool isInjected = NativePortHighlightPatch.IsInjectedIconPath(actualIconPath);
                 GameObject icon = GetIconGameObject(__result);
-                if (icon == null)
+                if (!HasLoggedShow) {
+                    HasLoggedShow = true;
+                    Log.Info("TransportPortResourceDisplay: ShowHighlight diagnostic; calls=" + ShowCalls +
+                        ", path=" + (actualIconPath ?? "<none>") + ", injected=" + isInjected +
+                        ", icon=" + (icon == null ? "<null>" : icon.name) +
+                        ", direction=" + __2.DirectionIndex + ".");
+                }
+                if (!isInjected || icon == null)
                     return;
 
                 ModIcons.Add(icon);
@@ -83,8 +97,16 @@ namespace TransportPortResourceDisplay {
 
         private static void AfterUpdateHighlight(PortHighlightData __0, Vector3 __1, Direction903d __2) {
             try {
+                UpdateCalls++;
                 GameObject icon = GetIconGameObject(__0);
-                if (icon == null || !ModIcons.Contains(icon))
+                bool tracked = icon != null && ModIcons.Contains(icon);
+                if (!HasLoggedUpdate) {
+                    HasLoggedUpdate = true;
+                    Log.Info("TransportPortResourceDisplay: UpdateHighlight diagnostic; calls=" + UpdateCalls +
+                        ", tracked=" + tracked + ", icon=" + (icon == null ? "<null>" : icon.name) +
+                        ", trackedCount=" + ModIcons.Count + ", direction=" + __2.DirectionIndex + ".");
+                }
+                if (!tracked)
                     return;
 
                 ApplyPosition(icon, __1, __2.DirectionIndex);
