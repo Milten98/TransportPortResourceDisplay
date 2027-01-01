@@ -19,6 +19,7 @@ namespace TransportPortResourceDisplay {
         private static readonly HashSet<GameObject> ModIcons = new HashSet<GameObject>();
         private static readonly Vector3[] NativeIconOffsets = ReadOffsetArray("PORT_ICON_OFFSETS");
         private static readonly Vector3[] NativeArrowOffsets = ReadOffsetArray("PORT_ARROW_OFFSETS");
+        private static bool HasLoggedPosition;
 
         internal static void Install(Harmony harmony) {
             Type chunkType = typeof(IoPortsRenderer).GetNestedType(
@@ -54,11 +55,9 @@ namespace TransportPortResourceDisplay {
 
         internal static void Reset() {
             ModIcons.Clear();
+            HasLoggedPosition = false;
         }
 
-        // COI 0.7.3 ShowHighlight signature:
-        // ShowHighlight(PortHighlightSpec, Vector3, Direction903d, int, Option<IoPort>)
-        // The port is the fifth argument; do not infer it from a separate renderer hook.
         private static void AfterShowHighlight(
             PortHighlightSpec __0,
             Vector3 __1,
@@ -68,9 +67,6 @@ namespace TransportPortResourceDisplay {
             PortHighlightData __result) {
 
             try {
-                // The fifth ShowHighlight argument is only an optional collider
-                // port and is commonly empty. Identify mod icons by the exact
-                // prefab path injected into PortHighlightSpec.IconSpec instead.
                 string actualIconPath = GetSingleIconPath(__0);
                 if (!NativePortHighlightPatch.IsInjectedIconPath(actualIconPath))
                     return;
@@ -80,7 +76,7 @@ namespace TransportPortResourceDisplay {
                     return;
 
                 ModIcons.Add(icon);
-                icon.transform.localPosition = GetResourceIconPosition(__1, __2.DirectionIndex);
+                ApplyPosition(icon, __1, __2.DirectionIndex);
             } catch (Exception ex) {
                 Log.Warning("TransportPortResourceDisplay: could not position resource icon: " + ex);
             }
@@ -92,9 +88,20 @@ namespace TransportPortResourceDisplay {
                 if (icon == null || !ModIcons.Contains(icon))
                     return;
 
-                icon.transform.localPosition = GetResourceIconPosition(__1, __2.DirectionIndex);
+                ApplyPosition(icon, __1, __2.DirectionIndex);
             } catch (Exception ex) {
                 Log.Warning("TransportPortResourceDisplay: could not update resource icon position: " + ex);
+            }
+        }
+
+        private static void ApplyPosition(GameObject icon, Vector3 portPosition, int directionIndex) {
+            Vector3 position = GetResourceIconPosition(icon, portPosition, directionIndex);
+            icon.transform.localPosition = position;
+
+            if (!HasLoggedPosition) {
+                HasLoggedPosition = true;
+                Log.Info("TransportPortResourceDisplay: applied resource icon position " +
+                    position + " for port direction " + directionIndex + ".");
             }
         }
 
@@ -103,16 +110,64 @@ namespace TransportPortResourceDisplay {
                 ModIcons.Remove(iconGo);
         }
 
-        private static Vector3 GetResourceIconPosition(Vector3 portPosition, int directionIndex) {
+        private static Vector3 GetResourceIconPosition(GameObject icon, Vector3 portPosition, int directionIndex) {
             if (directionIndex < 0 ||
                 directionIndex >= NativeIconOffsets.Length ||
                 directionIndex >= NativeArrowOffsets.Length)
                 throw new ArgumentOutOfRangeException(nameof(directionIndex));
 
-            // Preserve the game's native icon elevation/lateral offset, then
-            // move only the mod icon outward by the exact native arrow offset.
-            // The native arrow itself remains rendered at its original position.
-            return portPosition + NativeIconOffsets[directionIndex] + NativeArrowOffsets[directionIndex];
+            Vector3 arrowOffset = NativeArrowOffsets[directionIndex];
+
+            // Horizontal ports: place the icon at 2 x 0.9 = 1.8 units
+            // from the port along the native arrow direction. Then align
+            // the bottom of the icon's rendered geometry with the arrow's
+            // height. This compensates for the prefab's own pivot/height.
+            if (directionIndex >= 0 && directionIndex <= 3) {
+                Vector3 position = portPosition + arrowOffset * 2f;
+                position.z = portPosition.z + arrowOffset.z - GetIconLocalMinZ(icon);
+                return position;
+            }
+
+            // Keep the game's native placement for vertical-facing ports;
+            // their outward axis is also the vertical axis, so the horizontal
+            // arrow-height alignment above does not apply.
+            return portPosition + NativeIconOffsets[directionIndex] + arrowOffset;
+        }
+
+        private static float GetIconLocalMinZ(GameObject icon) {
+            Renderer[] renderers = icon.GetComponentsInChildren<Renderer>(true);
+            if (renderers == null || renderers.Length == 0)
+                return 0f;
+
+            Transform root = icon.transform;
+            float minZ = Single.PositiveInfinity;
+            bool found = false;
+
+            foreach (Renderer renderer in renderers) {
+                if (renderer == null || !renderer.enabled)
+                    continue;
+
+                Bounds bounds = renderer.bounds;
+                Vector3 min = bounds.min;
+                Vector3 max = bounds.max;
+
+                for (int x = 0; x < 2; x++) {
+                    for (int y = 0; y < 2; y++) {
+                        for (int z = 0; z < 2; z++) {
+                            Vector3 corner = new Vector3(
+                                x == 0 ? min.x : max.x,
+                                y == 0 ? min.y : max.y,
+                                z == 0 ? min.z : max.z);
+                            float localZ = root.InverseTransformPoint(corner).z;
+                            if (localZ < minZ)
+                                minZ = localZ;
+                            found = true;
+                        }
+                    }
+                }
+            }
+
+            return found ? minZ : 0f;
         }
 
         private static Vector3[] ReadOffsetArray(string fieldName) {
@@ -140,6 +195,5 @@ namespace TransportPortResourceDisplay {
         private static GameObject GetIconGameObject(PortHighlightData highlightData) {
             return highlightData.IconGo.HasValue ? highlightData.IconGo.Value : null;
         }
-
     }
 }
