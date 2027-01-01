@@ -1,10 +1,10 @@
 Transport Port Resource Display
-Version 0.3.14 (typed renderer icon positioning)
+Version 0.3.15 (arrow-relative icon positioning)
 Captain of Industry 0.7.3
 
-This test build retains the in-game-confirmed 0.3.9 network and resource-resolution behavior. It uses COI 0.7.3 typed PortHighlightSpec and PortHighlightData access to identify and reposition only the mod resource icon after the native arrow. In-game verification is still required.
+This test build retains the in-game-confirmed 0.3.9 network and resource-resolution behavior. For horizontal ports, the mod resource/warning icon is placed 1.8 units outward from the port (twice the native 0.9 arrow offset). Its rendered lower edge is aligned to the native arrow height using the icon prefab's renderer bounds.
 
-Native arrows, native port highlights, and connector/balancer visuals are not intentionally modified. This positioning change is based on the decompiled COI 0.7.3 renderer and still requires in-game confirmation.
+Native arrows, native port highlights, and connector/balancer visuals are not intentionally modified. The positioning change is isolated and requires in-game verification.
 
 Target version: Captain of Industry 0.7.3.
 Legacy installation: copy the complete TransportPortResourceDisplay folder
