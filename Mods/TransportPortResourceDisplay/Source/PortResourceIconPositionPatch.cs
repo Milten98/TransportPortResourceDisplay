@@ -111,7 +111,6 @@ namespace TransportPortResourceDisplay {
 
         private static Vector3 GetResourceIconPosition(GameObject icon, Vector3 portPosition, int directionIndex) {
             if (directionIndex < 0 ||
-                directionIndex >= NativeIconOffsets.Length ||
                 directionIndex >= NativeArrowOffsets.Length)
                 throw new ArgumentOutOfRangeException(nameof(directionIndex));
 
