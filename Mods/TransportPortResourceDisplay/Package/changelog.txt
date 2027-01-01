@@ -1,3 +1,7 @@
+0.3.17
+- Calculate the icon's lower edge from renderer-local bounds instead of the world-space AABB, which may be stale immediately after a pooled icon is reused.
+- Keep alignment relative to the native arrow height; add per-direction position diagnostics for the next in-game check.
+
 0.3.16
 - Fix empty IconSpec detection: Option<MultiIconSpec> is checked via HasValue rather than comparing the boxed Option value to null.
 - This allows mod-injected icons to be recognized by the renderer positioning hooks; positioning still requires in-game verification.
