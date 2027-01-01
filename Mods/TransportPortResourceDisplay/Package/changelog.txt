@@ -1,3 +1,7 @@
+0.3.18
+- Add bounded diagnostics for each ShowHighlight and UpdateHighlight call, injected prefab identity, PortType, icon hierarchy component types, renderer-local bounds, and mesh/sprite bounds.
+- Do not change the 0.3.17 positioning formula; identify why the runtime icon reports a zero lower bound before making another geometry adjustment.
+
 0.3.17
 - Calculate the icon's lower edge from renderer-local bounds instead of the world-space AABB, which may be stale immediately after a pooled icon is reused.
 - Keep alignment relative to the native arrow height; add per-direction position diagnostics for the next in-game check.
